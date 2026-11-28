@@ -20,7 +20,7 @@ async function executeMockGraphQL<T>(query: string, variables: Record<string, un
 
 async function runMockE2ETest() {
   console.log('\n🚀 [E2E-MOCK-TEST] Iniciando verificación del motor de mocks MSW...')
-  server.listen({ onUnhandledRequest: 'error' })
+  server.listen({ onUnhandledFrame: 'error' })
   resetTestStore()
 
   let passed = 0
