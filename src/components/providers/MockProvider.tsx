@@ -16,7 +16,7 @@ export const MockProvider = ({ children }: MockProviderProps) => {
       import('@/mocks/browser')
         .then(({ worker }) => {
           return worker.start({
-            onUnhandledRequest: 'bypass',
+            onUnhandledFrame: 'bypass',
             serviceWorker: {
               url: '/mockServiceWorker.js'
             }

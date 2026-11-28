@@ -16,9 +16,9 @@ const dependsOnBcv = (pathname: string): boolean =>
 
 export const BcvRateAlert = () => {
   const pathname = usePathname()
-  const { rate, isLoading, isFallback, isMissing } = useBcvRateInfo()
+  const { rate, isLoading, isFallback, isMissing, isStale } = useBcvRateInfo()
 
-  if (!dependsOnBcv(pathname) || isLoading || (!isMissing && !isFallback)) {
+  if (!dependsOnBcv(pathname) || isLoading || (!isMissing && !isFallback && !isStale)) {
     return null
   }
 
@@ -48,9 +48,20 @@ export const BcvRateAlert = () => {
       action={configureButton}
       sx={{ mb: 4, borderRadius: '12px', alignItems: 'center' }}
     >
-      <AlertTitle sx={{ fontWeight: 700 }}>Tasa BCV oficial no disponible</AlertTitle>
-      Se está usando la tasa configurada manualmente: <strong>{rate.toFixed(2)} Bs/USD</strong>. Verifique la
-      configuración para mantener los cálculos actualizados.
+      <AlertTitle sx={{ fontWeight: 700 }}>
+        {isFallback ? 'Tasa BCV oficial no disponible' : 'Tasa BCV oficial desactualizada'}
+      </AlertTitle>
+      {isFallback ? (
+        <>
+          Se está usando la tasa configurada manualmente: <strong>{rate.toFixed(2)} Bs/USD</strong>.
+          Verifique la configuración para mantener los cálculos actualizados.
+        </>
+      ) : (
+        <>
+          La última sincronización oficial tiene más de lo esperado. Tasa activa:{' '}
+          <strong>{rate.toFixed(2)} Bs/USD</strong>. Verifique el estado de la sincronización en Ajustes.
+        </>
+      )}
     </Alert>
   )
 }

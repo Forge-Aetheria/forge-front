@@ -1,6 +1,7 @@
 import { UPSERT_EXCHANGE_RATE_MUTATION } from '@/graphql/accounting.gql'
+import { REFRESH_BCV_RATE_MUTATION } from '@/graphql/bcv.gql'
 import { executeGraphQL } from '@/libs/graphqlClient'
-import { fetchActiveBcvRate, invalidateActiveBcvRateCache } from '@/services/bcvService'
+import { fetchActiveBcvRate, fetchBcvSyncStatus, invalidateActiveBcvRateCache } from '@/services/bcvService'
 import { TENANT_AVATAR_UPDATED_EVENT } from '@/utils/tenantAvatar'
 import {
   CHANGE_MY_PASSWORD_MUTATION,
@@ -303,9 +304,10 @@ export const settingsService = {
   },
 
   async getBcvSettings(): Promise<BcvRateConfig> {
-    const [rate, configRaw] = await Promise.all([
+    const [rate, configRaw, syncStatus] = await Promise.all([
       fetchActiveBcvRate(),
-      getTenantSetting('company.bcvConfig')
+      getTenantSetting('company.bcvConfig'),
+      fetchBcvSyncStatus()
     ])
 
     const config = parseSetting<Partial<BcvRateConfig>>(configRaw, {})
@@ -315,6 +317,8 @@ export const settingsService = {
       ultimaSincronizacion: rate.ok ? rate.data.capturedAt : '',
       modoActualizacion: config.modoActualizacion || 'AUTOMATICO_7AM',
       fuenteOficial: rate.ok ? rate.data.source : 'BCV',
+      isFallback: rate.ok ? Boolean(rate.data.isFallback) : false,
+      syncStatus: syncStatus ?? undefined,
       historial: normalizeBcvHistory(config.historial || [])
     }
   },
@@ -326,6 +330,13 @@ export const settingsService = {
     await setTenantSetting('company.bcvConfig', updated)
 
     return updated
+  },
+
+  async refreshBcvRate(): Promise<BcvRateConfig> {
+    await executeGraphQL(REFRESH_BCV_RATE_MUTATION, undefined, { timeoutMs: 8000 })
+    invalidateActiveBcvRateCache()
+
+    return this.getBcvSettings()
   },
 
   async updateBcvRate(
@@ -366,7 +377,7 @@ export const settingsService = {
 
     const entry: BcvRateAuditEntry = {
       id: createAuditEntryId(),
-      fechaHora: new Date().toLocaleString('es-VE'),
+      fechaHora: new Date().toISOString(),
       tasaVes: savedRate,
       origen: mode,
       responsableNombre: responsible || 'Administrador',

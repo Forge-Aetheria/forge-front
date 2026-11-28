@@ -170,6 +170,17 @@ const SettingsMainView: React.FC = () => {
     }
   }
 
+  const handleRefreshBcv = async () => {
+    try {
+      const updated = await settingsService.refreshBcvRate()
+
+      setBcvConfig(updated)
+      setToast({ open: true, message: 'Tasa oficial BCV actualizada.', severity: 'success' })
+    } catch (err: any) {
+      setToast({ open: true, message: err?.message || 'No se pudo actualizar la tasa BCV.', severity: 'error' })
+    }
+  }
+
   const handleToggleBcvAutoMode = async (auto: boolean) => {
     try {
       const responsable = profile?.nombre ? `${profile.nombre} (${profile.rol})` : 'Administrador'
@@ -530,6 +541,7 @@ const SettingsMainView: React.FC = () => {
               bcvConfig={bcvConfig}
               onUpdateRate={handleUpdateBcvRate}
               onToggleAutoMode={handleToggleBcvAutoMode}
+              onRefresh={handleRefreshBcv}
             />
           )}
 

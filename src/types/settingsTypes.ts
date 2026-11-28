@@ -77,12 +77,28 @@ export interface BcvRateAuditEntry {
   motivo?: string
 }
 
+export interface BcvSyncStatus {
+  enabled: boolean
+  lastRunAt?: string | null
+  lastResult?: string | null
+  nextRunAt?: string | null
+  source?: string | null
+  rate?: number | null
+  stale: boolean
+}
+
 export interface BcvRateConfig {
   tasaActiva: number
   ultimaSincronizacion: string
   modoActualizacion: BcvUpdateMode
   fuenteOficial: string
   historial: BcvRateAuditEntry[]
+
+  /** True when the active rate is the manually configured fallback. */
+  isFallback?: boolean
+
+  /** Operational status of the automatic BCV ingestion (TICK-082). */
+  syncStatus?: BcvSyncStatus
 }
 
 // 4. Gestión de Usuarios y Roles (RBAC)

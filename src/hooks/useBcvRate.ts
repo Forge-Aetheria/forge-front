@@ -2,13 +2,15 @@
 
 import { useCallback, useEffect, useState } from 'react'
 
-import { fetchActiveBcvRate } from '@/services/bcvService'
+import { fetchActiveBcvRate, fetchBcvSyncStatus } from '@/services/bcvService'
 
 export interface BcvRateInfo {
   rate: number
   isLoading: boolean
   isFallback: boolean
   isMissing: boolean
+  isStale: boolean
+  syncEnabled: boolean | null
   source: string
   refresh: () => void
 }
@@ -18,6 +20,8 @@ const EMPTY_STATE: Omit<BcvRateInfo, 'refresh'> = {
   isLoading: true,
   isFallback: false,
   isMissing: false,
+  isStale: false,
+  syncEnabled: null,
   source: ''
 }
 
@@ -30,9 +34,15 @@ export const useBcvRateInfo = (): BcvRateInfo => {
 
     setState(prev => ({ ...prev, isLoading: true }))
 
-    fetchActiveBcvRate({ force: request > 0 })
-      .then(result => {
+    Promise.all([
+      fetchActiveBcvRate({ force: request > 0 }),
+      fetchBcvSyncStatus({ force: request > 0 })
+    ])
+      .then(([result, status]) => {
         if (!active) return
+
+        const isStale = status ? status.stale : false
+        const syncEnabled = status ? status.enabled : null
 
         if (result.ok) {
           setState({
@@ -40,15 +50,25 @@ export const useBcvRateInfo = (): BcvRateInfo => {
             isLoading: false,
             isFallback: Boolean(result.data.isFallback),
             isMissing: false,
+            isStale,
+            syncEnabled,
             source: result.data.source
           })
         } else {
-          setState({ rate: 0, isLoading: false, isFallback: false, isMissing: true, source: '' })
+          setState({
+            rate: 0,
+            isLoading: false,
+            isFallback: false,
+            isMissing: true,
+            isStale,
+            syncEnabled,
+            source: ''
+          })
         }
       })
       .catch(() => {
         if (!active) return
-        setState({ rate: 0, isLoading: false, isFallback: false, isMissing: true, source: '' })
+        setState({ ...EMPTY_STATE, isLoading: false, isMissing: true })
       })
 
     return () => {
