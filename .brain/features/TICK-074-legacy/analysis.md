@@ -1,4 +1,4 @@
-# SDD Analysis: TICK-074
+# SDD Analysis: TICK-074-legacy (unmapped)
 
 - **Generado**: 2026-11-25T20:57:17.694Z
 - **Repositorio**: forge-front

@@ -1,8 +1,8 @@
 # Tasks: FE-TEST: Suite de pruebas E2E automatizadas para flujos críticos (Playwright / MSW)
 
-- **Ticket**: .agents/tickets/backlog/TICK-074-forge-front-fe-test-suite-pruebas-e2e-playwright.md
+- **Ticket**: UNMAPPED (legacy) — no workspace ticket; E2E/MSW suite imported from another machine (folder kept as `TICK-074-legacy`)
 - **Repository**: forge-front
-- **Plan**: `.brain/features/TICK-074/plan.md`
+- **Plan**: `.brain/features/TICK-074-legacy/plan.md`
 - **Date**: 2026-11-25
 
 ## Conventions
