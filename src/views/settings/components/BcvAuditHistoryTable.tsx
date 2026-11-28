@@ -5,6 +5,7 @@ import React from 'react'
 
 import CustomChip from '@core/components/mui/Chip'
 
+import { formatDateTime } from '@/utils/dateFormatter'
 import type { BcvRateAuditEntry } from '@/types/settingsTypes'
 
 interface Props {
@@ -38,8 +39,8 @@ export const BcvAuditHistoryTable: React.FC<Props> = ({ entries }) => {
 
             return (
               <tr key={`${entry.id}-${index}`} className='hover:bg-[#FAFAFD] transition-colors'>
-                <td className='py-3 px-4 font-mono font-medium text-[#1E1B2E]'>
-                  {entry.fechaHora}
+                <td className='py-3 px-4 font-medium text-[#1E1B2E]'>
+                  {formatDateTime(entry.fechaHora)}
                 </td>
                 <td className='py-3 px-4 text-right font-mono font-bold text-[#6C5CE7] text-sm'>
                   {Number(entry.tasaVes).toFixed(2)} Bs.

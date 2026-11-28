@@ -4,6 +4,7 @@ import React, { useState } from 'react'
 
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
+import Alert from '@mui/material/Alert'
 import Typography from '@mui/material/Typography'
 import TextField from '@mui/material/TextField'
 import Button from '@mui/material/Button'
@@ -16,24 +17,43 @@ import CircularProgress from '@mui/material/CircularProgress'
 import CustomChip from '@core/components/mui/Chip'
 
 import { BcvAuditHistoryTable } from '../components/BcvAuditHistoryTable'
+import { formatDateTime } from '@/utils/dateFormatter'
 import type { BcvRateConfig } from '@/types/settingsTypes'
 
 interface Props {
   bcvConfig: BcvRateConfig
   onUpdateRate: (tasa: number, modo: 'AUTOMATICO_7AM' | 'MANUAL', motivo: string) => Promise<void>
   onToggleAutoMode: (auto: boolean) => Promise<void>
+  onRefresh: () => Promise<void>
 }
 
 export const BcvSettingsTab: React.FC<Props> = ({
   bcvConfig,
   onUpdateRate,
-  onToggleAutoMode
+  onToggleAutoMode,
+  onRefresh
 }) => {
   const isAuto = bcvConfig.modoActualizacion === 'AUTOMATICO_7AM'
+  const syncStatus = bcvConfig.syncStatus
+  const jobDisabled = syncStatus !== undefined && syncStatus.enabled === false
+  const isStale = Boolean(syncStatus?.stale)
+  const isFallback = Boolean(bcvConfig.isFallback)
+  const sourceLabel = bcvConfig.fuenteOficial || 'BCV'
   const [manualRate, setManualRate] = useState(bcvConfig.tasaActiva.toString())
   const [motivo, setMotivo] = useState('')
   const [saving, setSaving] = useState(false)
   const [toggling, setToggling] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
+
+  const handleRefresh = async () => {
+    setRefreshing(true)
+
+    try {
+      await onRefresh()
+    } finally {
+      setRefreshing(false)
+    }
+  }
 
   const handleToggle = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const checked = e.target.checked
@@ -85,13 +105,19 @@ export const BcvSettingsTab: React.FC<Props> = ({
             <CardContent className='p-6 flex flex-col gap-2'>
               <div className='flex items-center justify-between'>
                 <span className='text-xs font-semibold text-[#6B7280] uppercase tracking-wider'>
-                  Tasa Oficial en Vivo (BCV)
+                  Tasa BCV activa
                 </span>
                 <CustomChip
                   size='small'
                   variant='tonal'
-                  color={isAuto ? 'info' : 'warning'}
-                  label={isAuto ? 'Sincronizado' : 'Modo Manual'}
+                  color={jobDisabled ? 'secondary' : isAuto ? 'info' : 'warning'}
+                  label={
+                    jobDisabled
+                      ? 'Sincronización deshabilitada'
+                      : isAuto
+                        ? 'Programada'
+                        : 'Modo Manual'
+                  }
                 />
               </div>
 
@@ -104,8 +130,48 @@ export const BcvSettingsTab: React.FC<Props> = ({
 
               <span className='text-xs text-[#6B7280] mt-1 flex items-center gap-1.5'>
                 <i className='tabler-clock text-[#6C5CE7]' />
-                {bcvConfig.ultimaSincronizacion}
+                {bcvConfig.ultimaSincronizacion
+                  ? formatDateTime(bcvConfig.ultimaSincronizacion)
+                  : 'Sin sincronización registrada'}
               </span>
+
+              <span className='text-[11px] text-[#6B7280]'>
+                Fuente: <strong>{sourceLabel}</strong>
+                {isFallback ? ' · usando tasa configurada' : ''}
+              </span>
+
+              <div className='mt-1'>
+                <Button
+                  size='small'
+                  variant='outlined'
+                  onClick={handleRefresh}
+                  disabled={refreshing}
+                  startIcon={
+                    refreshing ? (
+                      <CircularProgress size={14} color='inherit' />
+                    ) : (
+                      <i className='tabler-refresh text-sm' />
+                    )
+                  }
+                  sx={{
+                    borderRadius: '9999px',
+                    textTransform: 'none',
+                    fontWeight: 600,
+                    borderColor: '#DCD8EC',
+                    color: '#6C5CE7'
+                  }}
+                >
+                  {refreshing ? 'Actualizando...' : 'Actualizar con BCV'}
+                </Button>
+              </div>
+
+              {(isStale || isFallback) && (
+                <Alert severity='warning' variant='standard' sx={{ borderRadius: '12px', mt: 1 }}>
+                  {isFallback
+                    ? 'No hay tasa oficial sincronizada; se usa la tasa configurada manualmente.'
+                    : 'La tasa oficial podría estar desactualizada. Verifique la sincronización.'}
+                </Alert>
+              )}
 
               <div className='mt-3 pt-3 border-t border-[#F4F3F8] text-[11px] text-[#6B7280] leading-relaxed'>
                 Esta tasa gobierna la conversión dual en Compras, Presupuestos de Venta, Terminales POS y Valoración del Kárdex.
@@ -160,11 +226,23 @@ export const BcvSettingsTab: React.FC<Props> = ({
                   </div>
                   <div>
                     <span className='font-bold text-xs text-[#1E1B2E] block'>
-                      Sincronización Desatendida Activa
+                      {jobDisabled
+                        ? 'Sincronización automática deshabilitada en el servidor'
+                        : 'Sincronización desatendida activa'}
                     </span>
                     <span className='text-xs text-[#6B7280] leading-relaxed'>
-                      El sistema consulta la API del BCV diariamente a las 7:00 AM para actualizar la tasa oficial. Para sobreescribir la tasa, desactive el switch arriba.
+                      {jobDisabled
+                        ? 'La ingesta automática está deshabilitada por configuración del servidor. La tasa se actualiza manualmente; habilite BCV_SYNC_ENABLED para activarla.'
+                        : 'El sistema sincroniza la tasa oficial según la programación configurada en el servidor (por defecto 07:00 America/Caracas). Para sobreescribir la tasa, desactive el switch arriba.'}
                     </span>
+                    {syncStatus?.lastResult && (
+                      <span className='text-[11px] text-[#6B7280] block mt-1'>
+                        Último resultado: {syncStatus.lastResult}
+                        {syncStatus.nextRunAt
+                          ? ` · Próxima ejecución: ${formatDateTime(syncStatus.nextRunAt)}`
+                          : ''}
+                      </span>
+                    )}
                   </div>
                 </div>
               ) : (

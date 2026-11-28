@@ -1,6 +1,8 @@
 import { GET_TENANT_SETTING_QUERY } from '@/graphql/pos.gql'
 import { GET_ACTIVE_BCV_RATE_QUERY } from '@/graphql/sales.gql'
+import { GET_BCV_SYNC_STATUS_QUERY } from '@/graphql/bcv.gql'
 import { executeGraphQL, GraphQLClientError } from '@/libs/graphqlClient'
+import type { BcvSyncStatus } from '@/types/settingsTypes'
 
 export interface ActiveBcvRate {
   rate: number
@@ -15,9 +17,11 @@ export interface ActiveBcvRate {
 
 const BCV_CONFIG_KEY = 'company.bcvConfig'
 const CACHE_TTL_MS = 15_000
+const STATUS_CACHE_TTL_MS = 30_000
 
 let cachedRate: { at: number; result: BcvRateResult } | null = null
 let inFlightRate: Promise<BcvRateResult> | null = null
+let cachedStatus: { at: number; status: BcvSyncStatus | null } | null = null
 
 export interface BcvRateError {
   code: string
@@ -124,6 +128,36 @@ const resolveActiveBcvRate = async (): Promise<BcvRateResult> => {
 export const invalidateActiveBcvRateCache = (): void => {
   cachedRate = null
   inFlightRate = null
+  cachedStatus = null
+}
+
+/**
+ * Operational status of the official BCV ingestion (TICK-082). Returns `null`
+ * when the backend does not expose it (older deployment) or the call fails; the
+ * UI then must not assert an active synchronization.
+ */
+export const fetchBcvSyncStatus = async (
+  options?: { force?: boolean },
+): Promise<BcvSyncStatus | null> => {
+  if (!options?.force && cachedStatus && Date.now() - cachedStatus.at < STATUS_CACHE_TTL_MS) {
+    return cachedStatus.status
+  }
+
+  try {
+    const response = await executeGraphQL<{ bcvSyncStatus: BcvSyncStatus | null }>(
+      GET_BCV_SYNC_STATUS_QUERY,
+      undefined,
+      { timeoutMs: 4000 },
+    )
+
+    cachedStatus = { at: Date.now(), status: response.bcvSyncStatus ?? null }
+
+    return cachedStatus.status
+  } catch {
+    cachedStatus = { at: Date.now(), status: null }
+
+    return null
+  }
 }
 
 /**
