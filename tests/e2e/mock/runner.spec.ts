@@ -17,12 +17,12 @@ test.describe('Flujo de Negocio Completo Punta a Punta (E2E Runner)', () => {
     // 4. Módulo de Inventario
     await page.goto('/inventory/products')
     await page.waitForLoadState('domcontentloaded')
-    await expect(page.getByText('Café Molido Premium 500g')).toBeVisible({ timeout: 15000 })
+    await expect(page.getByText('Café Molido Premium 500g').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 })
 
     // 5. Módulo de Contactos
     await page.goto('/contacts')
     await page.waitForLoadState('domcontentloaded')
-    await expect(page.getByText('Distribuidora Mayorista Test C.A.')).toBeVisible({ timeout: 15000 })
+    await expect(page.getByText('Distribuidora Mayorista Test C.A.').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 })
 
     // 6. Módulo de Ventas
     await page.goto('/sales/quotes')

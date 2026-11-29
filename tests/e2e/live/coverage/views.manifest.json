@@ -1,0 +1,408 @@
+{
+  "generatedAt": "2026-11-29T01:06:02.886Z",
+  "source": "src/app/**/page.tsx",
+  "routes": [
+    {
+      "path": "/:path*",
+      "file": "src/app/[...not-found]/page.tsx",
+      "dynamic": true,
+      "catchAll": true
+    },
+    {
+      "path": "/about",
+      "file": "src/app/(dashboard)/about/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/accounting",
+      "file": "src/app/(dashboard)/accounting/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/accounting/chart-of-accounts",
+      "file": "src/app/(dashboard)/accounting/chart-of-accounts/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/accounting/credit-notes",
+      "file": "src/app/(dashboard)/accounting/credit-notes/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/accounting/dashboard",
+      "file": "src/app/(dashboard)/accounting/dashboard/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/accounting/invoices",
+      "file": "src/app/(dashboard)/accounting/invoices/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/accounting/journal-entries",
+      "file": "src/app/(dashboard)/accounting/journal-entries/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/accounting/journals",
+      "file": "src/app/(dashboard)/accounting/journals/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/accounting/payments",
+      "file": "src/app/(dashboard)/accounting/payments/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/accounting/payments/batches",
+      "file": "src/app/(dashboard)/accounting/payments/batches/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/accounting/reports",
+      "file": "src/app/(dashboard)/accounting/reports/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/accounting/reports/balance-sheet",
+      "file": "src/app/(dashboard)/accounting/reports/balance-sheet/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/accounting/reports/general-ledger",
+      "file": "src/app/(dashboard)/accounting/reports/general-ledger/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/accounting/reports/profit-and-loss",
+      "file": "src/app/(dashboard)/accounting/reports/profit-and-loss/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/accounting/reports/trial-balance",
+      "file": "src/app/(dashboard)/accounting/reports/trial-balance/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/admin-platform",
+      "file": "src/app/(platform-admin)/admin-platform/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/contacts",
+      "file": "src/app/(dashboard)/contacts/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/contacts/:id",
+      "file": "src/app/(dashboard)/contacts/[id]/page.tsx",
+      "dynamic": true,
+      "catchAll": false
+    },
+    {
+      "path": "/contacts/bank-accounts",
+      "file": "src/app/(dashboard)/contacts/bank-accounts/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/contacts/bank-accounts/:id",
+      "file": "src/app/(dashboard)/contacts/bank-accounts/[id]/page.tsx",
+      "dynamic": true,
+      "catchAll": false
+    },
+    {
+      "path": "/contacts/bank-accounts/create",
+      "file": "src/app/(dashboard)/contacts/bank-accounts/create/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/contacts/create",
+      "file": "src/app/(dashboard)/contacts/create/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/forgot-password",
+      "file": "src/app/(blank-layout-pages)/forgot-password/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/home",
+      "file": "src/app/(dashboard)/home/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/inventory",
+      "file": "src/app/(dashboard)/inventory/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/inventory/adjustments",
+      "file": "src/app/(dashboard)/inventory/adjustments/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/inventory/kardex",
+      "file": "src/app/(dashboard)/inventory/kardex/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/inventory/operations",
+      "file": "src/app/(dashboard)/inventory/operations/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/inventory/operations/deliveries",
+      "file": "src/app/(dashboard)/inventory/operations/deliveries/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/inventory/operations/deliveries/:id",
+      "file": "src/app/(dashboard)/inventory/operations/deliveries/[id]/page.tsx",
+      "dynamic": true,
+      "catchAll": false
+    },
+    {
+      "path": "/inventory/operations/deliveries/create",
+      "file": "src/app/(dashboard)/inventory/operations/deliveries/create/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/inventory/operations/landed-costs",
+      "file": "src/app/(dashboard)/inventory/operations/landed-costs/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/inventory/operations/landed-costs/:id",
+      "file": "src/app/(dashboard)/inventory/operations/landed-costs/[id]/page.tsx",
+      "dynamic": true,
+      "catchAll": false
+    },
+    {
+      "path": "/inventory/operations/landed-costs/create",
+      "file": "src/app/(dashboard)/inventory/operations/landed-costs/create/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/inventory/operations/receipts",
+      "file": "src/app/(dashboard)/inventory/operations/receipts/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/inventory/operations/receipts/:id",
+      "file": "src/app/(dashboard)/inventory/operations/receipts/[id]/page.tsx",
+      "dynamic": true,
+      "catchAll": false
+    },
+    {
+      "path": "/inventory/operations/receipts/create",
+      "file": "src/app/(dashboard)/inventory/operations/receipts/create/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/inventory/operations/transfers",
+      "file": "src/app/(dashboard)/inventory/operations/transfers/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/inventory/operations/transfers/:id",
+      "file": "src/app/(dashboard)/inventory/operations/transfers/[id]/page.tsx",
+      "dynamic": true,
+      "catchAll": false
+    },
+    {
+      "path": "/inventory/operations/transfers/create",
+      "file": "src/app/(dashboard)/inventory/operations/transfers/create/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/inventory/products",
+      "file": "src/app/(dashboard)/inventory/products/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/inventory/products/:id",
+      "file": "src/app/(dashboard)/inventory/products/[id]/page.tsx",
+      "dynamic": true,
+      "catchAll": false
+    },
+    {
+      "path": "/inventory/products/create",
+      "file": "src/app/(dashboard)/inventory/products/create/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/inventory/products/new",
+      "file": "src/app/(dashboard)/inventory/products/new/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/inventory/settings",
+      "file": "src/app/(dashboard)/inventory/settings/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/inventory/settings/categories",
+      "file": "src/app/(dashboard)/inventory/settings/categories/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/inventory/settings/locations",
+      "file": "src/app/(dashboard)/inventory/settings/locations/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/inventory/settings/uom",
+      "file": "src/app/(dashboard)/inventory/settings/uom/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/inventory/settings/warehouses",
+      "file": "src/app/(dashboard)/inventory/settings/warehouses/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/login",
+      "file": "src/app/(blank-layout-pages)/login/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/onboarding",
+      "file": "src/app/(blank-layout-pages)/onboarding/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/pos/shifts",
+      "file": "src/app/(dashboard)/pos/shifts/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/pos/terminal",
+      "file": "src/app/(pos)/pos/terminal/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/profile",
+      "file": "src/app/(dashboard)/profile/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/purchases/quotes",
+      "file": "src/app/(dashboard)/purchases/quotes/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/purchases/quotes/:id",
+      "file": "src/app/(dashboard)/purchases/quotes/[id]/page.tsx",
+      "dynamic": true,
+      "catchAll": false
+    },
+    {
+      "path": "/purchases/quotes/:id/edit",
+      "file": "src/app/(dashboard)/purchases/quotes/[id]/edit/page.tsx",
+      "dynamic": true,
+      "catchAll": false
+    },
+    {
+      "path": "/purchases/quotes/create",
+      "file": "src/app/(dashboard)/purchases/quotes/create/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/register",
+      "file": "src/app/(blank-layout-pages)/register/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/reset-password",
+      "file": "src/app/(blank-layout-pages)/reset-password/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/sales/quotes",
+      "file": "src/app/(dashboard)/sales/quotes/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/sales/quotes/:id",
+      "file": "src/app/(dashboard)/sales/quotes/[id]/page.tsx",
+      "dynamic": true,
+      "catchAll": false
+    },
+    {
+      "path": "/sales/quotes/:id/edit",
+      "file": "src/app/(dashboard)/sales/quotes/[id]/edit/page.tsx",
+      "dynamic": true,
+      "catchAll": false
+    },
+    {
+      "path": "/sales/quotes/create",
+      "file": "src/app/(dashboard)/sales/quotes/create/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/settings",
+      "file": "src/app/(dashboard)/settings/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    },
+    {
+      "path": "/verify-email",
+      "file": "src/app/(blank-layout-pages)/verify-email/page.tsx",
+      "dynamic": false,
+      "catchAll": false
+    }
+  ]
+}

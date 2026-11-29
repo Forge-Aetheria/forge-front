@@ -1,0 +1,801 @@
+{
+  "generatedAt": "2026-11-29T01:06:02.886Z",
+  "source": "src/graphql/*.gql.ts",
+  "operations": [
+    {
+      "name": "ActivateTenantUser",
+      "type": "mutation",
+      "file": "src/graphql/iam.gql.ts"
+    },
+    {
+      "name": "AddPartnerBankAccount",
+      "type": "mutation",
+      "file": "src/graphql/contacts.gql.ts"
+    },
+    {
+      "name": "AddPartnerMobilePayment",
+      "type": "mutation",
+      "file": "src/graphql/contacts.gql.ts"
+    },
+    {
+      "name": "ApplyInventoryAdjustment",
+      "type": "mutation",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "ApprovePurchaseQuote",
+      "type": "mutation",
+      "file": "src/graphql/purchases.gql.ts"
+    },
+    {
+      "name": "ApproveSalesQuote",
+      "type": "mutation",
+      "file": "src/graphql/sales.gql.ts"
+    },
+    {
+      "name": "AssignRoleToUser",
+      "type": "mutation",
+      "file": "src/graphql/iam.gql.ts"
+    },
+    {
+      "name": "CancelCreditNote",
+      "type": "mutation",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "CancelCustomerInvoice",
+      "type": "mutation",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "CancelJournalEntry",
+      "type": "mutation",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "CancelLandedCost",
+      "type": "mutation",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "CancelPayment",
+      "type": "mutation",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "CancelPurchaseQuote",
+      "type": "mutation",
+      "file": "src/graphql/purchases.gql.ts"
+    },
+    {
+      "name": "CancelSalesQuote",
+      "type": "mutation",
+      "file": "src/graphql/sales.gql.ts"
+    },
+    {
+      "name": "CancelSupplierInvoice",
+      "type": "mutation",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "CancelWarehouseOperation",
+      "type": "mutation",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "ChangeMyPassword",
+      "type": "mutation",
+      "file": "src/graphql/auth.gql.ts"
+    },
+    {
+      "name": "ClosePosShift",
+      "type": "mutation",
+      "file": "src/graphql/pos.gql.ts"
+    },
+    {
+      "name": "CompleteTenantOnboarding",
+      "type": "mutation",
+      "file": "src/graphql/iam.gql.ts"
+    },
+    {
+      "name": "ConfirmStockMove",
+      "type": "mutation",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "ConvertQuoteToPurchaseOrder",
+      "type": "mutation",
+      "file": "src/graphql/purchases.gql.ts"
+    },
+    {
+      "name": "CreateAccount",
+      "type": "mutation",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "CreateCompanyBankAccount",
+      "type": "mutation",
+      "file": "src/graphql/contacts.gql.ts"
+    },
+    {
+      "name": "CreateCustomerInvoice",
+      "type": "mutation",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "CreateInventoryAdjustment",
+      "type": "mutation",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "CreateJournal",
+      "type": "mutation",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "CreateJournalEntry",
+      "type": "mutation",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "CreateLandedCost",
+      "type": "mutation",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "CreatePartner",
+      "type": "mutation",
+      "file": "src/graphql/contacts.gql.ts"
+    },
+    {
+      "name": "CreateProductCategory",
+      "type": "mutation",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "CreateProductTemplate",
+      "type": "mutation",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "CreatePurchaseQuote",
+      "type": "mutation",
+      "file": "src/graphql/purchases.gql.ts"
+    },
+    {
+      "name": "CreatePurchaseReception",
+      "type": "mutation",
+      "file": "src/graphql/purchases.gql.ts"
+    },
+    {
+      "name": "CreateRole",
+      "type": "mutation",
+      "file": "src/graphql/iam.gql.ts"
+    },
+    {
+      "name": "CreateSalesQuote",
+      "type": "mutation",
+      "file": "src/graphql/sales.gql.ts"
+    },
+    {
+      "name": "CreateStockLocation",
+      "type": "mutation",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "CreateStockMove",
+      "type": "mutation",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "CreateSupplierInvoice",
+      "type": "mutation",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "CreateUnitOfMeasure",
+      "type": "mutation",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "CreateWarehouse",
+      "type": "mutation",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "CreateWarehouseOperation",
+      "type": "mutation",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "DeactivateAccount",
+      "type": "mutation",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "DeactivateTenantUser",
+      "type": "mutation",
+      "file": "src/graphql/iam.gql.ts"
+    },
+    {
+      "name": "DeactivateUnitOfMeasure",
+      "type": "mutation",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "DeletePlatformTenant",
+      "type": "mutation",
+      "file": "src/graphql/platformAdmin.gql.ts"
+    },
+    {
+      "name": "DeleteProductCategory",
+      "type": "mutation",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "DeleteProductTemplate",
+      "type": "mutation",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "DeleteRole",
+      "type": "mutation",
+      "file": "src/graphql/iam.gql.ts"
+    },
+    {
+      "name": "DeleteStockLocation",
+      "type": "mutation",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "DeleteWarehouse",
+      "type": "mutation",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "ElevatePlatformAdmin",
+      "type": "mutation",
+      "file": "src/graphql/platformAdmin.gql.ts"
+    },
+    {
+      "name": "GetAccount",
+      "type": "query",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "GetAccountingDashboard",
+      "type": "query",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "GetAccounts",
+      "type": "query",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "GetActiveBcvRate",
+      "type": "query",
+      "file": "src/graphql/sales.gql.ts"
+    },
+    {
+      "name": "GetActivePosShift",
+      "type": "query",
+      "file": "src/graphql/pos.gql.ts"
+    },
+    {
+      "name": "GetAssignableRoles",
+      "type": "query",
+      "file": "src/graphql/iam.gql.ts"
+    },
+    {
+      "name": "GetBalanceSheet",
+      "type": "query",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "GetBanks",
+      "type": "query",
+      "file": "src/graphql/contacts.gql.ts"
+    },
+    {
+      "name": "GetBcvSyncStatus",
+      "type": "query",
+      "file": "src/graphql/bcv.gql.ts"
+    },
+    {
+      "name": "GetCategories",
+      "type": "query",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "GetCompanyBankAccounts",
+      "type": "query",
+      "file": "src/graphql/contacts.gql.ts"
+    },
+    {
+      "name": "GetCreditNotes",
+      "type": "query",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "GetGeneralLedger",
+      "type": "query",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "GetInventoryAdjustments",
+      "type": "query",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "GetInvoice",
+      "type": "query",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "GetInvoices",
+      "type": "query",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "GetJournalEntries",
+      "type": "query",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "GetJournalEntry",
+      "type": "query",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "GetJournals",
+      "type": "query",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "GetKardex",
+      "type": "query",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "GetLandedCost",
+      "type": "query",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "GetLandedCosts",
+      "type": "query",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "GetMyPermissions",
+      "type": "query",
+      "file": "src/graphql/iam.gql.ts"
+    },
+    {
+      "name": "GetMyTenantOnboardingStatus",
+      "type": "query",
+      "file": "src/graphql/iam.gql.ts"
+    },
+    {
+      "name": "GetPartner",
+      "type": "query",
+      "file": "src/graphql/contacts.gql.ts"
+    },
+    {
+      "name": "GetPartners",
+      "type": "query",
+      "file": "src/graphql/contacts.gql.ts"
+    },
+    {
+      "name": "GetPayments",
+      "type": "query",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "GetPermissions",
+      "type": "query",
+      "file": "src/graphql/iam.gql.ts"
+    },
+    {
+      "name": "GetPosTerminals",
+      "type": "query",
+      "file": "src/graphql/pos.gql.ts"
+    },
+    {
+      "name": "GetProfitAndLoss",
+      "type": "query",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "GetPurchaseKpis",
+      "type": "query",
+      "file": "src/graphql/purchases.gql.ts"
+    },
+    {
+      "name": "GetPurchaseOrder",
+      "type": "query",
+      "file": "src/graphql/purchases.gql.ts"
+    },
+    {
+      "name": "GetPurchaseOrders",
+      "type": "query",
+      "file": "src/graphql/purchases.gql.ts"
+    },
+    {
+      "name": "GetPurchaseQuote",
+      "type": "query",
+      "file": "src/graphql/purchases.gql.ts"
+    },
+    {
+      "name": "GetPurchaseQuotes",
+      "type": "query",
+      "file": "src/graphql/purchases.gql.ts"
+    },
+    {
+      "name": "GetPurchaseReceptions",
+      "type": "query",
+      "file": "src/graphql/purchases.gql.ts"
+    },
+    {
+      "name": "GetRoles",
+      "type": "query",
+      "file": "src/graphql/iam.gql.ts"
+    },
+    {
+      "name": "GetSalesQuote",
+      "type": "query",
+      "file": "src/graphql/sales.gql.ts"
+    },
+    {
+      "name": "GetSalesQuotes",
+      "type": "query",
+      "file": "src/graphql/sales.gql.ts"
+    },
+    {
+      "name": "GetStockLocations",
+      "type": "query",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "GetStockQuants",
+      "type": "query",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "GetTemplate",
+      "type": "query",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "GetTemplates",
+      "type": "query",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "GetTemplatesPaginated",
+      "type": "query",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "GetTenantLicense",
+      "type": "query",
+      "file": "src/graphql/iam.gql.ts"
+    },
+    {
+      "name": "GetTenantOnboarding",
+      "type": "query",
+      "file": "src/graphql/iam.gql.ts"
+    },
+    {
+      "name": "GetTenantSetting",
+      "type": "query",
+      "file": "src/graphql/pos.gql.ts"
+    },
+    {
+      "name": "GetTenantUser",
+      "type": "query",
+      "file": "src/graphql/iam.gql.ts"
+    },
+    {
+      "name": "GetTenantUsers",
+      "type": "query",
+      "file": "src/graphql/iam.gql.ts"
+    },
+    {
+      "name": "GetTrialBalance",
+      "type": "query",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "GetUnitsOfMeasure",
+      "type": "query",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "GetVariantAvailability",
+      "type": "query",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "GetVariants",
+      "type": "query",
+      "file": "src/graphql/sales.gql.ts"
+    },
+    {
+      "name": "GetWarehouseOperation",
+      "type": "query",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "GetWarehouseOperations",
+      "type": "query",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "GetWarehouses",
+      "type": "query",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "InviteTenantUser",
+      "type": "mutation",
+      "file": "src/graphql/iam.gql.ts"
+    },
+    {
+      "name": "Me",
+      "type": "query",
+      "file": "src/graphql/auth.gql.ts"
+    },
+    {
+      "name": "OpenPosShift",
+      "type": "mutation",
+      "file": "src/graphql/pos.gql.ts"
+    },
+    {
+      "name": "PlatformAdminAccess",
+      "type": "query",
+      "file": "src/graphql/platformAdmin.gql.ts"
+    },
+    {
+      "name": "PlatformTenant",
+      "type": "query",
+      "file": "src/graphql/platformAdmin.gql.ts"
+    },
+    {
+      "name": "PlatformTenants",
+      "type": "query",
+      "file": "src/graphql/platformAdmin.gql.ts"
+    },
+    {
+      "name": "PostCreditNote",
+      "type": "mutation",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "PostCustomerInvoice",
+      "type": "mutation",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "PostJournalEntry",
+      "type": "mutation",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "PostSupplierInvoice",
+      "type": "mutation",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "RecalculatePurchaseQuoteBcv",
+      "type": "mutation",
+      "file": "src/graphql/purchases.gql.ts"
+    },
+    {
+      "name": "ReconcilePlatformTenantOwner",
+      "type": "mutation",
+      "file": "src/graphql/platformAdmin.gql.ts"
+    },
+    {
+      "name": "RefreshBcvRate",
+      "type": "mutation",
+      "file": "src/graphql/bcv.gql.ts"
+    },
+    {
+      "name": "RefreshSession",
+      "type": "mutation",
+      "file": "src/graphql/auth.gql.ts"
+    },
+    {
+      "name": "RegisterPayment",
+      "type": "mutation",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "RegisterPurchaseQuote",
+      "type": "mutation",
+      "file": "src/graphql/purchases.gql.ts"
+    },
+    {
+      "name": "RemoveCompanyBankAccount",
+      "type": "mutation",
+      "file": "src/graphql/contacts.gql.ts"
+    },
+    {
+      "name": "RemovePartner",
+      "type": "mutation",
+      "file": "src/graphql/contacts.gql.ts"
+    },
+    {
+      "name": "RemovePartnerBankAccount",
+      "type": "mutation",
+      "file": "src/graphql/contacts.gql.ts"
+    },
+    {
+      "name": "RemovePartnerMobilePayment",
+      "type": "mutation",
+      "file": "src/graphql/contacts.gql.ts"
+    },
+    {
+      "name": "RequestPasswordReset",
+      "type": "mutation",
+      "file": "src/graphql/auth.gql.ts"
+    },
+    {
+      "name": "ResendVerificationEmail",
+      "type": "mutation",
+      "file": "src/graphql/auth.gql.ts"
+    },
+    {
+      "name": "ResetPassword",
+      "type": "mutation",
+      "file": "src/graphql/auth.gql.ts"
+    },
+    {
+      "name": "ReverseJournalEntry",
+      "type": "mutation",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "RevokePlatformElevation",
+      "type": "mutation",
+      "file": "src/graphql/platformAdmin.gql.ts"
+    },
+    {
+      "name": "RevokeRoleFromUser",
+      "type": "mutation",
+      "file": "src/graphql/iam.gql.ts"
+    },
+    {
+      "name": "SeedDefaultChartOfAccounts",
+      "type": "mutation",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "SeedUnitsOfMeasure",
+      "type": "mutation",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "SetDefaultCompanyBankAccount",
+      "type": "mutation",
+      "file": "src/graphql/contacts.gql.ts"
+    },
+    {
+      "name": "SetPlatformTenantModules",
+      "type": "mutation",
+      "file": "src/graphql/platformAdmin.gql.ts"
+    },
+    {
+      "name": "SetRolePermissions",
+      "type": "mutation",
+      "file": "src/graphql/iam.gql.ts"
+    },
+    {
+      "name": "SetTenantSetting",
+      "type": "mutation",
+      "file": "src/graphql/pos.gql.ts"
+    },
+    {
+      "name": "SetTenantUserRoles",
+      "type": "mutation",
+      "file": "src/graphql/iam.gql.ts"
+    },
+    {
+      "name": "SignIn",
+      "type": "mutation",
+      "file": "src/graphql/auth.gql.ts"
+    },
+    {
+      "name": "SignOut",
+      "type": "mutation",
+      "file": "src/graphql/auth.gql.ts"
+    },
+    {
+      "name": "SignUp",
+      "type": "mutation",
+      "file": "src/graphql/auth.gql.ts"
+    },
+    {
+      "name": "UpdateAccount",
+      "type": "mutation",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "UpdateLandedCost",
+      "type": "mutation",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "UpdateMyProfile",
+      "type": "mutation",
+      "file": "src/graphql/auth.gql.ts"
+    },
+    {
+      "name": "UpdatePartner",
+      "type": "mutation",
+      "file": "src/graphql/contacts.gql.ts"
+    },
+    {
+      "name": "UpdatePlatformTenantLicense",
+      "type": "mutation",
+      "file": "src/graphql/platformAdmin.gql.ts"
+    },
+    {
+      "name": "UpdateProductCategory",
+      "type": "mutation",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "UpdateProductTemplate",
+      "type": "mutation",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "UpdateRole",
+      "type": "mutation",
+      "file": "src/graphql/iam.gql.ts"
+    },
+    {
+      "name": "UpdateSalesQuote",
+      "type": "mutation",
+      "file": "src/graphql/sales.gql.ts"
+    },
+    {
+      "name": "UpdateStockLocation",
+      "type": "mutation",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "UpdateTenantUser",
+      "type": "mutation",
+      "file": "src/graphql/iam.gql.ts"
+    },
+    {
+      "name": "UpdateWarehouse",
+      "type": "mutation",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "UpsertExchangeRate",
+      "type": "mutation",
+      "file": "src/graphql/accounting.gql.ts"
+    },
+    {
+      "name": "ValidateLandedCost",
+      "type": "mutation",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "ValidateWarehouseOperation",
+      "type": "mutation",
+      "file": "src/graphql/inventory.gql.ts"
+    },
+    {
+      "name": "VerifyEmail",
+      "type": "mutation",
+      "file": "src/graphql/auth.gql.ts"
+    }
+  ]
+}

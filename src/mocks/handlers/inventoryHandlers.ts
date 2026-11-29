@@ -47,6 +47,15 @@ export const inventoryHandlers = [
     })
   }),
 
+  gql.query('GetTemplatesPaginated', () => {
+    return HttpResponse.json({
+      data: {
+        templates: testStore.products.map(mapTemplateToGql),
+        inventoryTemplateCount: testStore.products.length
+      }
+    })
+  }),
+
   gql.query('GetTemplate', ({ variables }) => {
     const { id } = variables as { id: string }
     const template = testStore.products.find(p => p.id === id)

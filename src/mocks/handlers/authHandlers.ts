@@ -100,6 +100,46 @@ export const authHandlers = [
     })
   }),
 
+  gql.query('GetMyTenantOnboardingStatus', () => {
+    return HttpResponse.json({
+      data: {
+        myTenantOnboardingStatus: {
+          tenantId: testStore.currentUser.tenantId,
+          onboardingCompleted: true,
+          onboardingCompletedAt: '2026-01-01T00:00:00.000Z'
+        }
+      }
+    })
+  }),
+
+  gql.query('GetMyPermissions', () => {
+    return HttpResponse.json({
+      data: {
+        myPermissions: []
+      }
+    })
+  }),
+
+  gql.query('GetTenantLicense', () => {
+    return HttpResponse.json({
+      data: {
+        tenantLicense: {
+          tenantId: testStore.currentUser.tenantId,
+          plan: 'PRO',
+          status: 'ACTIVE',
+          activeModules: [
+            'INVENTORY',
+            'SALES',
+            'CASH_REGISTER',
+            'ACCOUNTING',
+            'PURCHASES',
+            'POS'
+          ]
+        }
+      }
+    })
+  }),
+
   gql.query('GetTenantOnboarding', () => {
     return HttpResponse.json({
       data: {

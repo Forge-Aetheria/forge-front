@@ -7,6 +7,14 @@
 
 # testing
 /coverage
+/tests/e2e/live/.state.json
+/tests/e2e/live/.backend.log
+/tests/e2e/live/.auth/
+/tests/e2e/live/coverage/.executed.json
+/tests/e2e/live/coverage/report.json
+/tests/e2e/live/coverage/.reset.log
+/test-results/
+/playwright-report/
 
 # next.js
 /.next/

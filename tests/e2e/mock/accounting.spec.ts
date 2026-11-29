@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+
 import { loginAsAdmin } from './helpers/auth'
 
 test.describe('Módulo de Contabilidad E2E', () => {
