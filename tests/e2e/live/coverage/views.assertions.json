@@ -28,9 +28,8 @@
       "reason": "Live tenant has no seeded invoices; the list renders its empty state by design."
     },
     "/accounting/journal-entries": {
-      "type": "empty",
-      "pattern": "No se encontraron",
-      "reason": "Live tenant has no seeded journal entries; the list renders its empty state by design."
+      "type": "data",
+      "fixtureKey": "bcvRate"
     },
     "/accounting/journals": {
       "type": "data",
@@ -54,9 +53,8 @@
       "fixtureKey": "bcvRate"
     },
     "/accounting/reports/general-ledger": {
-      "type": "empty",
-      "pattern": "No se encontraron",
-      "reason": "Live tenant has no seeded ledger movements; the report renders its empty state by design."
+      "type": "data",
+      "fixtureKey": "bcvRate"
     },
     "/accounting/reports/profit-and-loss": {
       "type": "data",
@@ -176,9 +174,8 @@
       "fixtureKey": "locationCode"
     },
     "/inventory/settings/uom": {
-      "type": "empty",
-      "pattern": "No hay",
-      "reason": "Live tenant has no seeded units of measure beyond defaults; the list renders its empty state by design."
+      "type": "data",
+      "fixtureKey": "bcvRate"
     },
     "/inventory/settings/warehouses": {
       "type": "data",

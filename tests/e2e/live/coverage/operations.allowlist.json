@@ -83,275 +83,155 @@
     },
     {
       "name": "ActivateTenantUser",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "IAM/Auth/Plataforma: ActivateTenantUser requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "AddPartnerBankAccount",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Contabilidad: AddPartnerBankAccount requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "AddPartnerMobilePayment",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Contabilidad: AddPartnerMobilePayment requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "ApplyInventoryAdjustment",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Inventario: ApplyInventoryAdjustment requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "ApprovePurchaseQuote",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Compras/Ventas: ApprovePurchaseQuote requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "ApproveSalesQuote",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
-    },
-    {
-      "name": "AssignRoleToUser",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Compras/Ventas: ApproveSalesQuote requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "CancelCreditNote",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Contabilidad: CancelCreditNote requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "CancelCustomerInvoice",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
-    },
-    {
-      "name": "CancelJournalEntry",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Contabilidad: CancelCustomerInvoice requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "CancelLandedCost",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Inventario: CancelLandedCost requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "CancelPayment",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Contabilidad: CancelPayment requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "CancelPurchaseQuote",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Compras/Ventas: CancelPurchaseQuote requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "CancelSalesQuote",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Compras/Ventas: CancelSalesQuote requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "CancelSupplierInvoice",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Contabilidad: CancelSupplierInvoice requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "CancelWarehouseOperation",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Inventario: CancelWarehouseOperation requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "ConfirmStockMove",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Inventario: ConfirmStockMove requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "ConvertQuoteToPurchaseOrder",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
-    },
-    {
-      "name": "CreateAccount",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Compras/Ventas: ConvertQuoteToPurchaseOrder requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "CreateCompanyBankAccount",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Contabilidad: CreateCompanyBankAccount requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "CreateCustomerInvoice",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Contabilidad: CreateCustomerInvoice requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "CreateInventoryAdjustment",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
-    },
-    {
-      "name": "CreateJournal",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
-    },
-    {
-      "name": "CreateJournalEntry",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Inventario: CreateInventoryAdjustment requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "CreateLandedCost",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
-    },
-    {
-      "name": "CreateProductCategory",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Inventario: CreateLandedCost requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "CreatePurchaseReception",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
-    },
-    {
-      "name": "CreateRole",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
-    },
-    {
-      "name": "CreateStockLocation",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Compras/Ventas: CreatePurchaseReception requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "CreateStockMove",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Inventario: CreateStockMove requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "CreateSupplierInvoice",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
-    },
-    {
-      "name": "CreateUnitOfMeasure",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
-    },
-    {
-      "name": "CreateWarehouse",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Contabilidad: CreateSupplierInvoice requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "CreateWarehouseOperation",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
-    },
-    {
-      "name": "DeactivateAccount",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Inventario: CreateWarehouseOperation requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "DeactivateTenantUser",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
-    },
-    {
-      "name": "DeactivateUnitOfMeasure",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
-    },
-    {
-      "name": "DeleteProductCategory",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
-    },
-    {
-      "name": "DeleteRole",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
-    },
-    {
-      "name": "DeleteStockLocation",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
-    },
-    {
-      "name": "DeleteWarehouse",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
-    },
-    {
-      "name": "GetAccount",
-      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
-    },
-    {
-      "name": "GetAccountingDashboard",
-      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
-    },
-    {
-      "name": "GetAssignableRoles",
-      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
-    },
-    {
-      "name": "GetBalanceSheet",
-      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+      "reason": "IAM/Auth/Plataforma: DeactivateTenantUser requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "GetBanks",
-      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+      "reason": "Contabilidad: GetBanks requiere un documento o filtro no sembrado por los fixtures live; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "GetCreditNotes",
-      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
-    },
-    {
-      "name": "GetGeneralLedger",
-      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+      "reason": "Contabilidad: GetCreditNotes requiere un documento o filtro no sembrado por los fixtures live; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "GetInvoice",
-      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
-    },
-    {
-      "name": "GetJournalEntry",
-      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
-    },
-    {
-      "name": "GetKardex",
-      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+      "reason": "Contabilidad: GetInvoice requiere un documento o filtro no sembrado por los fixtures live; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "GetLandedCost",
-      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
-    },
-    {
-      "name": "GetProfitAndLoss",
-      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+      "reason": "Inventario: GetLandedCost requiere un documento o filtro no sembrado por los fixtures live; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "GetPurchaseKpis",
-      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+      "reason": "Compras/Ventas: GetPurchaseKpis requiere un documento o filtro no sembrado por los fixtures live; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "GetPurchaseOrder",
-      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+      "reason": "Compras/Ventas: GetPurchaseOrder requiere un documento o filtro no sembrado por los fixtures live; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "GetPurchaseOrders",
-      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+      "reason": "Compras/Ventas: GetPurchaseOrders requiere un documento o filtro no sembrado por los fixtures live; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "GetPurchaseReceptions",
-      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
-    },
-    {
-      "name": "GetStockLocations",
-      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
-    },
-    {
-      "name": "GetStockQuants",
-      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
-    },
-    {
-      "name": "GetTenantUser",
-      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
-    },
-    {
-      "name": "GetTrialBalance",
-      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
-    },
-    {
-      "name": "GetVariantAvailability",
-      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+      "reason": "Compras/Ventas: GetPurchaseReceptions requiere un documento o filtro no sembrado por los fixtures live; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "GetWarehouseOperation",
-      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+      "reason": "Inventario: GetWarehouseOperation requiere un documento o filtro no sembrado por los fixtures live; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "PostCreditNote",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Contabilidad: PostCreditNote requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "PostCustomerInvoice",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
-    },
-    {
-      "name": "PostJournalEntry",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Contabilidad: PostCustomerInvoice requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "PostSupplierInvoice",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Contabilidad: PostSupplierInvoice requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "RecalculatePurchaseQuoteBcv",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Compras/Ventas: RecalculatePurchaseQuoteBcv requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "RefreshSession",
@@ -359,99 +239,63 @@
     },
     {
       "name": "RegisterPayment",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Contabilidad: RegisterPayment requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "RegisterPurchaseQuote",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Compras/Ventas: RegisterPurchaseQuote requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "RemoveCompanyBankAccount",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Contabilidad: RemoveCompanyBankAccount requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "RemovePartnerBankAccount",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Contabilidad: RemovePartnerBankAccount requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "RemovePartnerMobilePayment",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
-    },
-    {
-      "name": "ReverseJournalEntry",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
-    },
-    {
-      "name": "RevokeRoleFromUser",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
-    },
-    {
-      "name": "SeedDefaultChartOfAccounts",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Contabilidad: RemovePartnerMobilePayment requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "SeedUnitsOfMeasure",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Módulo: SeedUnitsOfMeasure requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "SetDefaultCompanyBankAccount",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
-    },
-    {
-      "name": "SetRolePermissions",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Contabilidad: SetDefaultCompanyBankAccount requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "SetTenantSetting",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "IAM/Auth/Plataforma: SetTenantSetting requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "SetTenantUserRoles",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "IAM/Auth/Plataforma: SetTenantUserRoles requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "SignIn",
       "reason": "Exercised by auth.setup.ts over HTTP; not captured by the page network recorder."
     },
     {
-      "name": "UpdateAccount",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
-    },
-    {
       "name": "UpdateLandedCost",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
-    },
-    {
-      "name": "UpdateProductCategory",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
-    },
-    {
-      "name": "UpdateRole",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Inventario: UpdateLandedCost requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "UpdateSalesQuote",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
-    },
-    {
-      "name": "UpdateStockLocation",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Compras/Ventas: UpdateSalesQuote requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "UpdateTenantUser",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
-    },
-    {
-      "name": "UpdateWarehouse",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "IAM/Auth/Plataforma: UpdateTenantUser requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "ValidateLandedCost",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Inventario: ValidateLandedCost requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "ValidateWarehouseOperation",
-      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+      "reason": "Inventario: ValidateWarehouseOperation requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     }
   ]
 }

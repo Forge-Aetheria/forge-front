@@ -21,6 +21,11 @@ const OPS_ALLOWLIST = join(COVERAGE_DIR, 'operations.allowlist.json')
 const EXECUTED = join(COVERAGE_DIR, '.executed.json')
 const REPORT = join(COVERAGE_DIR, 'report.json')
 
+const LEGACY_OPERATION_REASONS = [
+  'State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows.',
+  'Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded).'
+]
+
 interface ViewsManifest {
   routes: Array<{ path: string; file: string }>
 }
@@ -131,12 +136,31 @@ function main(): number {
 
   const views = evaluate(viewPaths, loadExecuted().views, viewAllowlist, 'path')
 
-  const operations = evaluate(
-    readJson<OperationsManifest>(OPS_MANIFEST).operations.map(operation => operation.name),
-    loadExecuted().operations,
-    readJson<Allowlist>(OPS_ALLOWLIST).entries,
-    'name'
+  const operationNames = readJson<OperationsManifest>(OPS_MANIFEST).operations.map(
+    operation => operation.name
   )
+
+  const operationAllowlist = readJson<Allowlist>(OPS_ALLOWLIST).entries
+  const operations = evaluate(operationNames, loadExecuted().operations, operationAllowlist, 'name')
+
+  const operationsCoverage = {
+    executed: operations.covered.length,
+    allowlisted: operations.excluded.length,
+    total: operationNames.length,
+    percentage:
+      operationNames.length === 0
+        ? 0
+        : Math.round((operations.covered.length / operationNames.length) * 10000) / 100
+  }
+
+  const pendingOperations = operations.excluded
+
+  const operationAllowlistWithoutReason = operationAllowlist
+    .filter(
+      entry =>
+        !entry.reason?.trim() || LEGACY_OPERATION_REASONS.includes(entry.reason.trim())
+    )
+    .map(entry => entry.name ?? '<unknown>')
 
   const missingAssertions = viewPaths.filter(
     path => !allowlistedViews.has(path) && assertionProblem(viewAssertions[path]) === 'missing assertion entry'
@@ -171,7 +195,10 @@ return [path, entry.type] as const
     missingAssertions,
     invalidAssertions,
     allowlistWithoutReason,
-    operations
+    operations,
+    operationsCoverage,
+    pendingOperations,
+    operationAllowlistWithoutReason
   }
 
   writeFileSync(REPORT, `${JSON.stringify(report, null, 2)}\n`, 'utf8')
@@ -198,6 +225,12 @@ return [path, entry.type] as const
     failures.push(`uncovered operations: ${operations.uncovered.join(', ')}`)
   }
 
+  if (operationAllowlistWithoutReason.length > 0) {
+    failures.push(
+      `operation allowlist entries without a specific reason: ${operationAllowlistWithoutReason.join(', ')}`
+    )
+  }
+
   if (views.staleAllowlist.length > 0) {
     failures.push(`stale view allowlist entries: ${views.staleAllowlist.join(', ')}`)
   }
@@ -213,7 +246,7 @@ return [path, entry.type] as const
     `[e2e-coverage] assertions: ${Object.values(assertionStatus).filter(status => status === 'data').length} data, ${Object.values(assertionStatus).filter(status => status === 'empty').length} empty, ${Object.values(assertionStatus).filter(status => status.startsWith('coveredBy')).length} coveredBy, ${missingAssertions.length} missing`
   )
   console.log(
-    `[e2e-coverage] operations: ${operations.covered.length} covered, ${operations.excluded.length} excluded, ${operations.uncovered.length} uncovered`
+    `[e2e-coverage] operations: ${operations.covered.length} covered, ${operations.excluded.length} excluded, ${operations.uncovered.length} uncovered (${operationsCoverage.percentage}% coverage)`
   )
 
   if (failures.length > 0) {
