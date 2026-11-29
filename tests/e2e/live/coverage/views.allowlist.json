@@ -66,10 +66,6 @@
       "reason": "Blocked by a backend contract defect: once a quote exists, the list resolves SalesQuoteLine.variant as null (non-nullable). Tracked for a follow-up ticket."
     },
     {
-      "path": "/sales/quotes/create",
-      "reason": "Blocked by a backend contract defect: GetVariants resolves ProductVariant.template as null (non-nullable). Tracked for a follow-up ticket."
-    },
-    {
       "path": "/sales/quotes/:id",
       "reason": "No seeded sales quote; the mutation contract is covered by the sales spec (UI blocked by the same backend defect)."
     },
