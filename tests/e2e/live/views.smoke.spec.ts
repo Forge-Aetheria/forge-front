@@ -3,8 +3,14 @@ import viewsAllowlist from './coverage/views.allowlist.json'
 import { expect, test } from './helpers/fixtures'
 import { recordView } from './helpers/coverage-store'
 import { resolveRoute } from './helpers/routes'
+import {
+  assertViewExpectation,
+  assertionIssue,
+  loadViewAssertions
+} from './helpers/view-assertions'
 
 const allowlisted = new Set((viewsAllowlist as { entries: Array<{ path: string }> }).entries.map(entry => entry.path))
+const assertions = loadViewAssertions().views
 
 const routes = (viewsManifest as { routes: Array<{ path: string }> }).routes
   .map(route => route.path)
@@ -13,11 +19,28 @@ const routes = (viewsManifest as { routes: Array<{ path: string }> }).routes
 test.describe('Live views smoke', () => {
   for (const manifestPath of routes) {
     const target = resolveRoute(manifestPath)
+    const assertion = assertions[manifestPath]
 
-    test(`${manifestPath} renders against the backend`, { tag: ['@view'] }, async ({ page }) => {
-      test.skip(target === null, `No deterministic fixture mapping for ${manifestPath}`)
+    test(`${manifestPath} renders real backend data`, { tag: ['@view'] }, async ({ page }) => {
+      const issue = assertionIssue(assertion)
 
-      const response = await page.goto(target as string, { waitUntil: 'domcontentloaded' })
+      expect(issue, `${manifestPath} expectation is invalid: ${issue ?? ''}`).toBeNull()
+
+      if (assertion === undefined) {
+        throw new Error(`${manifestPath} has no declared data assertion or justified empty state`)
+      }
+
+      if (assertion.type === 'coveredBy') {
+        test.skip(true, `Covered by ${assertion.coveredBy}: ${assertion.reason}`)
+
+        return
+      }
+
+      if (target === null) {
+        throw new Error(`${manifestPath} has no deterministic fixture mapping and no coveredBy spec`)
+      }
+
+      const response = await page.goto(target, { waitUntil: 'domcontentloaded' })
 
       expect(response?.status() ?? 200).toBeLessThan(500)
 
@@ -38,6 +61,8 @@ test.describe('Live views smoke', () => {
         .catch(() => '')
 
       expect(bodyText).not.toMatch(/Application error|Unhandled Runtime Error/i)
+
+      await assertViewExpectation(page, manifestPath, assertion)
 
       recordView(manifestPath)
     })

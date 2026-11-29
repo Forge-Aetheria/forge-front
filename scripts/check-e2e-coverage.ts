@@ -15,6 +15,7 @@ const COVERAGE_DIR = join(ROOT, 'tests', 'e2e', 'live', 'coverage')
 
 const VIEWS_MANIFEST = join(COVERAGE_DIR, 'views.manifest.json')
 const VIEWS_ALLOWLIST = join(COVERAGE_DIR, 'views.allowlist.json')
+const VIEWS_ASSERTIONS = join(COVERAGE_DIR, 'views.assertions.json')
 const OPS_MANIFEST = join(COVERAGE_DIR, 'operations.manifest.json')
 const OPS_ALLOWLIST = join(COVERAGE_DIR, 'operations.allowlist.json')
 const EXECUTED = join(COVERAGE_DIR, '.executed.json')
@@ -33,6 +34,18 @@ interface AllowlistEntry {
 }
 interface Allowlist {
   entries: AllowlistEntry[]
+}
+interface ViewAssertionEntry {
+  type: 'data' | 'empty' | 'coveredBy'
+  fixtureKey?: string
+  expected?: string
+  pattern?: string
+  reason?: string
+  coveredBy?: string
+}
+interface ViewAssertions {
+  version: number
+  views: Record<string, ViewAssertionEntry>
 }
 interface Executed {
   views: string[]
@@ -83,13 +96,40 @@ function evaluate(
   }
 }
 
+function assertionProblem(entry: ViewAssertionEntry | undefined): string | null {
+  if (entry === undefined) return 'missing assertion entry'
+
+  if (entry.type === 'data') {
+    return entry.fixtureKey === undefined && entry.expected === undefined
+      ? 'data assertion needs fixtureKey or expected'
+      : null
+  }
+
+  if (entry.type === 'empty') {
+    if (!entry.pattern?.trim()) return 'empty assertion needs a pattern'
+    if (!entry.reason?.trim()) return 'empty assertion needs a justification reason'
+    
+return null
+  }
+
+  if (entry.type === 'coveredBy') {
+    return entry.coveredBy?.trim() ? null : 'coveredBy assertion needs a spec reference'
+  }
+
+  
+return 'unknown assertion type'
+}
+
 function main(): number {
-  const views = evaluate(
-    readJson<ViewsManifest>(VIEWS_MANIFEST).routes.map(route => route.path),
-    loadExecuted().views,
-    readJson<Allowlist>(VIEWS_ALLOWLIST).entries,
-    'path'
+  const viewPaths = readJson<ViewsManifest>(VIEWS_MANIFEST).routes.map(route => route.path)
+  const viewAllowlist = readJson<Allowlist>(VIEWS_ALLOWLIST).entries
+  const viewAssertions = readJson<ViewAssertions>(VIEWS_ASSERTIONS).views
+
+  const allowlistedViews = new Set(
+    viewAllowlist.map(entry => entry.path).filter((value): value is string => typeof value === 'string')
   )
+
+  const views = evaluate(viewPaths, loadExecuted().views, viewAllowlist, 'path')
 
   const operations = evaluate(
     readJson<OperationsManifest>(OPS_MANIFEST).operations.map(operation => operation.name),
@@ -98,9 +138,39 @@ function main(): number {
     'name'
   )
 
+  const missingAssertions = viewPaths.filter(
+    path => !allowlistedViews.has(path) && assertionProblem(viewAssertions[path]) === 'missing assertion entry'
+  )
+
+  const invalidAssertions = viewPaths
+    .filter(path => !allowlistedViews.has(path))
+    .map(path => ({ path, problem: assertionProblem(viewAssertions[path]) }))
+    .filter((entry): entry is { path: string; problem: string } => entry.problem !== null && entry.problem !== 'missing assertion entry')
+
+  const allowlistWithoutReason = viewAllowlist
+    .filter(entry => !entry.reason?.trim())
+    .map(entry => entry.path ?? '<unknown>')
+
+  const assertionStatus = Object.fromEntries(
+    viewPaths
+      .filter(path => !allowlistedViews.has(path))
+      .map(path => {
+        const entry = viewAssertions[path]
+
+        if (entry === undefined) return [path, 'missing'] as const
+        if (entry.type === 'coveredBy') return [path, `coveredBy:${entry.coveredBy}`] as const
+        
+return [path, entry.type] as const
+      })
+  )
+
   const report = {
     generatedAt: new Date().toISOString(),
     views,
+    assertionStatus,
+    missingAssertions,
+    invalidAssertions,
+    allowlistWithoutReason,
     operations
   }
 
@@ -109,6 +179,20 @@ function main(): number {
   const failures: string[] = []
 
   if (views.uncovered.length > 0) failures.push(`uncovered views: ${views.uncovered.join(', ')}`)
+
+  if (missingAssertions.length > 0) {
+    failures.push(`views without declared assertion: ${missingAssertions.join(', ')}`)
+  }
+
+  if (invalidAssertions.length > 0) {
+    failures.push(
+      `invalid view assertions: ${invalidAssertions.map(entry => `${entry.path} (${entry.problem})`).join(', ')}`
+    )
+  }
+
+  if (allowlistWithoutReason.length > 0) {
+    failures.push(`view allowlist entries without reason: ${allowlistWithoutReason.join(', ')}`)
+  }
 
   if (operations.uncovered.length > 0) {
     failures.push(`uncovered operations: ${operations.uncovered.join(', ')}`)
@@ -124,6 +208,9 @@ function main(): number {
 
   console.log(
     `[e2e-coverage] views: ${views.covered.length} covered, ${views.excluded.length} excluded, ${views.uncovered.length} uncovered`
+  )
+  console.log(
+    `[e2e-coverage] assertions: ${Object.values(assertionStatus).filter(status => status === 'data').length} data, ${Object.values(assertionStatus).filter(status => status === 'empty').length} empty, ${Object.values(assertionStatus).filter(status => status.startsWith('coveredBy')).length} coveredBy, ${missingAssertions.length} missing`
   )
   console.log(
     `[e2e-coverage] operations: ${operations.covered.length} covered, ${operations.excluded.length} excluded, ${operations.uncovered.length} uncovered`

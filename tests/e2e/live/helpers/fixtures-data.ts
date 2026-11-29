@@ -35,5 +35,6 @@ export const E2E_FIXTURES = {
   supplierDocNumber: 'J-90000002-0',
   supplierLegalName: 'E2E Proveedor C.A.',
   posTerminalId: '00000000-0000-4000-8000-00000000008e',
-  posTerminalCode: 'E2E-TERM'
+  posTerminalCode: 'E2E-TERM',
+  bcvRate: '54.32'
 } as const
