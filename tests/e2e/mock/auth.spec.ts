@@ -27,6 +27,7 @@ test.describe('Autenticación y Sesión E2E', () => {
 
     // Debe mostrar la alerta de error
     const alert = page.locator('.MuiAlert-message')
+
     await expect(alert).toBeVisible({ timeout: 10000 })
     await expect(alert).toContainText('Credenciales inválidas')
   })

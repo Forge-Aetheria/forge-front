@@ -1,0 +1,457 @@
+{
+  "updatedAt": "2026-11-29",
+  "entries": [
+    {
+      "name": "SignUp",
+      "reason": "Requires a new tenant + email verification; public auth flow out of live scope."
+    },
+    {
+      "name": "VerifyEmail",
+      "reason": "Requires a confirmation token_hash not minted by the live environment."
+    },
+    {
+      "name": "ResendVerificationEmail",
+      "reason": "External email side effect."
+    },
+    {
+      "name": "RequestPasswordReset",
+      "reason": "External email side effect."
+    },
+    {
+      "name": "ResetPassword",
+      "reason": "Requires a recovery token_hash not minted by the live environment."
+    },
+    {
+      "name": "ChangeMyPassword",
+      "reason": "Mutates the shared seeded admin password."
+    },
+    {
+      "name": "UpdateMyProfile",
+      "reason": "Mutates the shared seeded admin identity; profile rendering is covered by views."
+    },
+    {
+      "name": "InviteTenantUser",
+      "reason": "External invite email and requires a new identity."
+    },
+    {
+      "name": "RefreshBcvRate",
+      "reason": "Calls an external BCV provider; not deterministic offline."
+    },
+    {
+      "name": "CompleteTenantOnboarding",
+      "reason": "Requires an unprovisioned tenant; the live tenant is provisioned."
+    },
+    {
+      "name": "PlatformAdminAccess",
+      "reason": "Platform-admin surface requires elevation (out of tenant scope)."
+    },
+    {
+      "name": "ElevatePlatformAdmin",
+      "reason": "Platform-admin elevation (out of tenant scope)."
+    },
+    {
+      "name": "RevokePlatformElevation",
+      "reason": "Platform-admin elevation (out of tenant scope)."
+    },
+    {
+      "name": "PlatformTenants",
+      "reason": "Platform-admin surface (out of tenant scope)."
+    },
+    {
+      "name": "PlatformTenant",
+      "reason": "Platform-admin surface (out of tenant scope)."
+    },
+    {
+      "name": "DeletePlatformTenant",
+      "reason": "Destructive platform-admin operation (out of tenant scope)."
+    },
+    {
+      "name": "SetPlatformTenantModules",
+      "reason": "Platform-admin operation (out of tenant scope)."
+    },
+    {
+      "name": "UpdatePlatformTenantLicense",
+      "reason": "Platform-admin operation (out of tenant scope)."
+    },
+    {
+      "name": "ReconcilePlatformTenantOwner",
+      "reason": "Platform-admin operation (out of tenant scope)."
+    },
+    {
+      "name": "SignOut",
+      "reason": "Would invalidate the shared storageState session during the run."
+    },
+    {
+      "name": "ActivateTenantUser",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "AddPartnerBankAccount",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "AddPartnerMobilePayment",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "ApplyInventoryAdjustment",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "ApprovePurchaseQuote",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "ApproveSalesQuote",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "AssignRoleToUser",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "CancelCreditNote",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "CancelCustomerInvoice",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "CancelJournalEntry",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "CancelLandedCost",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "CancelPayment",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "CancelPurchaseQuote",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "CancelSalesQuote",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "CancelSupplierInvoice",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "CancelWarehouseOperation",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "ConfirmStockMove",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "ConvertQuoteToPurchaseOrder",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "CreateAccount",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "CreateCompanyBankAccount",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "CreateCustomerInvoice",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "CreateInventoryAdjustment",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "CreateJournal",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "CreateJournalEntry",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "CreateLandedCost",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "CreateProductCategory",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "CreatePurchaseReception",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "CreateRole",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "CreateStockLocation",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "CreateStockMove",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "CreateSupplierInvoice",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "CreateUnitOfMeasure",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "CreateWarehouse",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "CreateWarehouseOperation",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "DeactivateAccount",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "DeactivateTenantUser",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "DeactivateUnitOfMeasure",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "DeleteProductCategory",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "DeleteRole",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "DeleteStockLocation",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "DeleteWarehouse",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "GetAccount",
+      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+    },
+    {
+      "name": "GetAccountingDashboard",
+      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+    },
+    {
+      "name": "GetAssignableRoles",
+      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+    },
+    {
+      "name": "GetBalanceSheet",
+      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+    },
+    {
+      "name": "GetBanks",
+      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+    },
+    {
+      "name": "GetCreditNotes",
+      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+    },
+    {
+      "name": "GetGeneralLedger",
+      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+    },
+    {
+      "name": "GetInvoice",
+      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+    },
+    {
+      "name": "GetJournalEntry",
+      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+    },
+    {
+      "name": "GetKardex",
+      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+    },
+    {
+      "name": "GetLandedCost",
+      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+    },
+    {
+      "name": "GetProfitAndLoss",
+      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+    },
+    {
+      "name": "GetPurchaseKpis",
+      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+    },
+    {
+      "name": "GetPurchaseOrder",
+      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+    },
+    {
+      "name": "GetPurchaseOrders",
+      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+    },
+    {
+      "name": "GetPurchaseReceptions",
+      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+    },
+    {
+      "name": "GetStockLocations",
+      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+    },
+    {
+      "name": "GetStockQuants",
+      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+    },
+    {
+      "name": "GetTenantUser",
+      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+    },
+    {
+      "name": "GetTrialBalance",
+      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+    },
+    {
+      "name": "GetVariantAvailability",
+      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+    },
+    {
+      "name": "GetWarehouseOperation",
+      "reason": "Read operation not reached by the covered views/fixtures (requires a document, filter or precondition not seeded)."
+    },
+    {
+      "name": "PostCreditNote",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "PostCustomerInvoice",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "PostJournalEntry",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "PostSupplierInvoice",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "RecalculatePurchaseQuoteBcv",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "RefreshSession",
+      "reason": "Session refresh is not triggered within a short live run."
+    },
+    {
+      "name": "RegisterPayment",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "RegisterPurchaseQuote",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "RemoveCompanyBankAccount",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "RemovePartnerBankAccount",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "RemovePartnerMobilePayment",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "ReverseJournalEntry",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "RevokeRoleFromUser",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "SeedDefaultChartOfAccounts",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "SeedUnitsOfMeasure",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "SetDefaultCompanyBankAccount",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "SetRolePermissions",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "SetTenantSetting",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "SetTenantUserRoles",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "SignIn",
+      "reason": "Exercised by auth.setup.ts over HTTP; not captured by the page network recorder."
+    },
+    {
+      "name": "UpdateAccount",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "UpdateLandedCost",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "UpdateProductCategory",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "UpdateRole",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "UpdateSalesQuote",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "UpdateStockLocation",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "UpdateTenantUser",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "UpdateWarehouse",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "ValidateLandedCost",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    },
+    {
+      "name": "ValidateWarehouseOperation",
+      "reason": "State-changing operation that needs a prepared document or precondition not seeded; deferred to deeper module flows."
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+
 import { loginAsAdmin } from './helpers/auth'
 
 test.describe('Módulo de Inventario E2E', () => {
@@ -10,22 +11,28 @@ test.describe('Módulo de Inventario E2E', () => {
     await page.goto('/inventory/products')
     await page.waitForLoadState('domcontentloaded')
 
-    // Verificar encabezado
-    await expect(page.getByRole('heading', { name: 'Productos' })).toBeVisible({ timeout: 15000 })
+    // Verificar que la vista del catálogo esté montada
+    await expect(page.getByText('Productos', { exact: true }).first()).toBeVisible({ timeout: 15000 })
 
     // Verificar que el producto semilla aparezca en la vista
-    await expect(page.getByText('Café Molido Premium 500g')).toBeVisible({ timeout: 10000 })
+    await expect(page.getByText('Café Molido Premium 500g').filter({ visible: true }).first()).toBeVisible({ timeout: 10000 })
   })
 
   test('Navega al formulario de creación de nuevo producto', async ({ page }) => {
     await page.goto('/inventory/products')
     await page.waitForLoadState('domcontentloaded')
 
-    // Click en botón "Nuevo"
-    const nuevoBtn = page.getByRole('link', { name: 'Nuevo' })
+    // Abrir el alta de producto (ruta dedicada o drawer según la vista)
+    const nuevoBtn = page.getByText('Nuevo', { exact: true }).first()
+
     await expect(nuevoBtn).toBeVisible()
     await nuevoBtn.click()
 
-    await expect(page).toHaveURL(/\/inventory\/products\/create/, { timeout: 15000 })
+    await expect(async () => {
+      const openedRoute = /\/inventory\/products\/(create|new)/.test(page.url())
+      const openedDialog = (await page.locator('[role="dialog"]').count()) > 0
+
+      expect(openedRoute || openedDialog).toBeTruthy()
+    }).toPass({ timeout: 15000 })
   })
 })

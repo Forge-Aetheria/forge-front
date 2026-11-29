@@ -1,0 +1,81 @@
+{
+  "updatedAt": "2026-11-29",
+  "entries": [
+    {
+      "path": "/:path*",
+      "reason": "Next.js not-found catch-all, not a product view."
+    },
+    {
+      "path": "/admin-platform",
+      "reason": "Platform-admin surface requires elevation token/PIN (TICK-051); out of tenant live scope."
+    },
+    {
+      "path": "/onboarding",
+      "reason": "Requires an unprovisioned tenant/user; the live E2E tenant is already provisioned."
+    },
+    {
+      "path": "/login",
+      "reason": "Public auth screen; real authentication is exercised by auth.setup.ts."
+    },
+    {
+      "path": "/register",
+      "reason": "Public account creation requires email verification and a new tenant; out of scope."
+    },
+    {
+      "path": "/forgot-password",
+      "reason": "Triggers an external password-reset email."
+    },
+    {
+      "path": "/reset-password",
+      "reason": "Requires a valid recovery token_hash that the live environment does not mint."
+    },
+    {
+      "path": "/verify-email",
+      "reason": "Requires a valid confirmation token_hash that the live environment does not mint."
+    },
+    {
+      "path": "/contacts/bank-accounts/:id",
+      "reason": "No seeded bank-account id; the list and create screens are covered."
+    },
+    {
+      "path": "/inventory/operations/deliveries/:id",
+      "reason": "No seeded delivery document; list/create screens are covered."
+    },
+    {
+      "path": "/inventory/operations/landed-costs/:id",
+      "reason": "No seeded landed-cost document; list/create screens are covered."
+    },
+    {
+      "path": "/inventory/operations/receipts/:id",
+      "reason": "No seeded reception document; list/create screens are covered."
+    },
+    {
+      "path": "/inventory/operations/transfers/:id",
+      "reason": "No seeded transfer document; list/create screens are covered."
+    },
+    {
+      "path": "/purchases/quotes/:id",
+      "reason": "No seeded purchase quote; list/create are covered by the purchases spec."
+    },
+    {
+      "path": "/purchases/quotes/:id/edit",
+      "reason": "No seeded purchase quote; list/create/update are covered by the purchases spec."
+    },
+    {
+      "path": "/sales/quotes",
+      "reason": "Blocked by a backend contract defect: once a quote exists, the list resolves SalesQuoteLine.variant as null (non-nullable). Tracked for a follow-up ticket."
+    },
+    {
+      "path": "/sales/quotes/create",
+      "reason": "Blocked by a backend contract defect: GetVariants resolves ProductVariant.template as null (non-nullable). Tracked for a follow-up ticket."
+    },
+    {
+      "path": "/sales/quotes/:id",
+      "reason": "No seeded sales quote; the mutation contract is covered by the sales spec (UI blocked by the same backend defect)."
+    },
+    {
+      "path": "/sales/quotes/:id/edit",
+      "reason": "No seeded sales quote; update is covered by the sales spec contract (UI blocked by the same backend defect)."
+    }
+  ]
+}

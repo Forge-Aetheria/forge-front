@@ -1,0 +1,64 @@
+name: E2E (live backend)
+
+# Separate job from `e2e-mock.yml` (REQ-S-004 / TICK-085).
+# Requires a read token for the private `forge-backend` repo, stored as the
+# `E2E_BACKEND_TOKEN` secret. The live suite boots the deterministic
+# environment from TICK-084 (ephemeral Postgres/Redis + seeded fixtures).
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * *'
+
+jobs:
+  e2e-live:
+    name: Live suite (real backend)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: forge-front
+    steps:
+      - name: Checkout front
+        uses: actions/checkout@v4
+        with:
+          path: forge-front
+
+      - name: Checkout backend (sibling for ../forge-backend)
+        uses: actions/checkout@v4
+        with:
+          repository: Forge-Aetheria/forge-backend
+          path: forge-backend
+          token: ${{ secrets.E2E_BACKEND_TOKEN }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            forge-front/package-lock.json
+            forge-backend/package-lock.json
+
+      - name: Install front dependencies
+        run: npm ci
+
+      - name: Install backend dependencies
+        working-directory: forge-backend
+        run: npm ci
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run live E2E suite + coverage gate
+        run: npm run e2e:live
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-live-artifacts
+          path: |
+            forge-front/test-results/
+            forge-front/tests/e2e/live/coverage/report.json
+            forge-front/tests/e2e/live/.backend.log
+          if-no-files-found: ignore
+          retention-days: 7

@@ -45,3 +45,35 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/deploym
 npm run env:whoami
 npm run env:whoami -- --json
 ```
+
+## E2E testing
+
+Two independent Playwright modes:
+
+- `npm run e2e:mock` (alias `npm run test:e2e`): MSW/in-memory suite. No backend, database or Redis.
+- `npm run e2e:live`: real backend + real views. Requires Docker; it starts the deterministic
+  environment from `forge-backend` (`npm run e2e:live`) unless `E2E_GRAPHQL_ENDPOINT` is already set.
+
+Inventory and coverage:
+
+- `npm run e2e:inventory` regenerates `tests/e2e/live/coverage/{views,operations}.manifest.json` from
+  `src/app/**/page.tsx` and `src/graphql/*.gql.ts`.
+- `npm run e2e:inventory -- --check` fails when the manifests drift from the code.
+- `npm run e2e:coverage` compares executed views/operations against the manifests and the justified
+  `*.allowlist.json` files, then writes `coverage/report.json`; it fails on uncovered items.
+
+The live suite authenticates with a real `signIn` and persists `storageState`
+(`tests/e2e/live/.auth/admin.json`). It uses the deterministic fixtures documented in
+`sidecars/forge-backend/.brain/features/TICK-084/contract.md`. Run `e2e:mock` on every change and
+`e2e:live` in the dedicated CI job (or locally before QA).
+
+Focused runs (skip the coverage gate with `E2E_SKIP_COVERAGE=1`):
+
+```bash
+E2E_SKIP_COVERAGE=1 npx playwright test --config playwright.live.config.ts --grep @view
+E2E_SKIP_COVERAGE=1 npx playwright test --config playwright.live.config.ts --grep @op
+```
+
+CI: `.github/workflows/e2e-mock.yml` runs the fast suite; `.github/workflows/e2e-live.yml` runs the
+live suite in a separate job (requires the `E2E_BACKEND_TOKEN` secret to check out the private
+`forge-backend` repo) and uploads the coverage report, traces and backend log.

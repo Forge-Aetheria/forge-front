@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+
 import { loginAsAdmin } from './helpers/auth'
 
 test.describe('Módulo de Contactos E2E', () => {
@@ -19,6 +20,7 @@ test.describe('Módulo de Contactos E2E', () => {
     await page.waitForLoadState('domcontentloaded')
 
     const createBtn = page.getByRole('button', { name: /nuevo/i }).or(page.getByRole('link', { name: /nuevo/i }))
+
     await expect(createBtn.first()).toBeVisible({ timeout: 10000 })
   })
 })

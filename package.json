@@ -6,7 +6,11 @@
   "scripts": {
     "env:whoami": "node scripts/env-whoami.mjs",
     "test:mocks": "tsx scripts/test-e2e-mocks.ts",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test --config playwright.mock.config.ts",
+    "e2e:mock": "playwright test --config playwright.mock.config.ts",
+    "e2e:live": "playwright test --config playwright.live.config.ts",
+    "e2e:inventory": "tsx scripts/generate-e2e-inventory.ts",
+    "e2e:coverage": "tsx scripts/check-e2e-coverage.ts",
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
