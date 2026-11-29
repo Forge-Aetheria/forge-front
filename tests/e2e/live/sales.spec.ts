@@ -68,12 +68,24 @@ test.describe('Live sales quotes', () => {
     recordOperation('GetVariants')
     expect(variants.variants.length).toBeGreaterThan(0)
 
-    // NOTE: the sales quote UI is temporarily allowlisted in
-    // `coverage/views.allowlist.json` because the backend currently violates
-    // `SalesQuoteLine.variant` / `ProductVariant.template` non-nullability once
-    // a quote exists. Creating + re-reading over the real API still validates
-    // the mutation contract; the UI defect is tracked for a follow-up ticket.
-    await page.goto('/home', { waitUntil: 'domcontentloaded' })
-    await expect(page.locator('body')).toBeVisible()
+    const assertQuoteViewRenders = async (path: string) => {
+      await page.goto(path, { waitUntil: 'domcontentloaded' })
+
+      await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {
+        // Pages with polling may never reach networkidle; the checks below
+        // still validate the rendered result.
+      })
+
+      expect(new URL(page.url()).pathname).toBe(path)
+      await expect(page.locator('body')).toBeVisible()
+
+      const bodyText = await page.locator('body').innerText().catch(() => '')
+
+      expect(bodyText).not.toMatch(/Application error|Unhandled Runtime Error/i)
+    }
+
+    await assertQuoteViewRenders('/sales/quotes')
+    await assertQuoteViewRenders(`/sales/quotes/${quoteId}`)
+    await assertQuoteViewRenders(`/sales/quotes/${quoteId}/edit`)
   })
 })

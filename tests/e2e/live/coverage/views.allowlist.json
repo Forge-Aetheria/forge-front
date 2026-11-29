@@ -60,18 +60,6 @@
     {
       "path": "/purchases/quotes/:id/edit",
       "reason": "No seeded purchase quote; list/create/update are covered by the purchases spec."
-    },
-    {
-      "path": "/sales/quotes",
-      "reason": "Blocked by a backend contract defect: once a quote exists, the list resolves SalesQuoteLine.variant as null (non-nullable). Tracked for a follow-up ticket."
-    },
-    {
-      "path": "/sales/quotes/:id",
-      "reason": "No seeded sales quote; the mutation contract is covered by the sales spec (UI blocked by the same backend defect)."
-    },
-    {
-      "path": "/sales/quotes/:id/edit",
-      "reason": "No seeded sales quote; update is covered by the sales spec contract (UI blocked by the same backend defect)."
     }
   ]
 }
