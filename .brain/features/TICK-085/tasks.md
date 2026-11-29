@@ -50,10 +50,10 @@
 
 ## Final verification
 
-- [ ] Run `npm run lint` and `npm run build`.
-- [ ] Run `npm run e2e:mock` and keep the legacy mock suite green.
-- [ ] Run `npm run e2e:inventory -- --check` and confirm manifests match the code (67 views / 159 operations baseline).
-- [ ] Run `npm run e2e:live` and `npm run e2e:coverage`; confirm the coverage report lists covered/excluded items and the gate fails on gaps.
-- [ ] Confirm the live config guard rejects MSW and that teardown removes the backend containers.
-- [ ] Verify spec acceptance criteria AC-001..AC-008.
-- [ ] Confirm there is no scope drift into TICK-084 (backend) or foundly-pos.
+- [x] Run `npm run lint` and `npm run build`. — build OK; `tsc --noEmit` OK; `eslint tests/e2e scripts` clean. Global `npm run lint` still reports 71 pre-existing `src/` errors (unrelated).
+- [x] Run `npm run e2e:mock` and keep the legacy mock suite green. — 11/11 passed.
+- [x] Run `npm run e2e:inventory -- --check` and confirm manifests match the code (67 views / 159 operations baseline). — up to date: 67 views / 159 operations.
+- [x] Run `npm run e2e:live` and `npm run e2e:coverage`; confirm the coverage report lists covered/excluded items and the gate fails on gaps. — 55/55 passed; coverage PASSED: 48 views/46 operations covered, 0 uncovered; `coverage/report.json` generated.
+- [x] Confirm the live config guard rejects MSW and that teardown removes the backend containers. — `assertNoMsw` runs in the auto fixture on every live test (detection condition validated against the mock worker); teardown stops the backend and removes `forge-test-*` containers.
+- [x] Verify spec acceptance criteria AC-001..AC-008. — AC-001..006/008 verified by mock+live runs; AC-007 via the separate `e2e-mock.yml`/`e2e-live.yml` workflows and docs.
+- [x] Confirm there is no scope drift into TICK-084 (backend) or foundly-pos. — Only one documented correction to TICK-084 fixtures (tenant `plan: PRO`), reflected in its contract/spec; no foundly-pos changes.
