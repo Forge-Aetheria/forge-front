@@ -221,6 +221,8 @@ export const UsersManagementTab: React.FC<Props> = ({
                       {/* Avatar y Nombre */}
                       <td className='py-3 px-4'>
                         <div className='flex items-center gap-3'>
+                          {/* Directorio RBAC: avatar individual de cada usuario listado.
+                              No aplica la regla de identidad del usuario autenticado (TICK-070). */}
                           <Avatar
                             src={user.avatarUrl}
                             alt={user.nombre}

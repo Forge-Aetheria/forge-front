@@ -26,7 +26,8 @@ import Chip from '@mui/material/Chip'
 import { useAuth } from '@/contexts/AuthContext'
 import { settingsService } from '@/services/settingsService'
 import type { UserProfile } from '@/types/settingsTypes'
-import { getTenantInitials, TENANT_AVATAR_UPDATED_EVENT } from '@/utils/tenantAvatar'
+import { TENANT_AVATAR_UPDATED_EVENT } from '@/utils/tenantAvatar'
+import { isOwnerRole, normalizeRole, resolveIdentityAvatar } from '@/utils/identityAvatar'
 
 // Hook Imports
 import { useSettings } from '@core/hooks/useSettings'
@@ -130,21 +131,20 @@ const UserDropdown = () => {
     await signOut()
   }
 
-  const userInitial = profile?.nombre
-    ? profile.nombre.charAt(0).toUpperCase()
-    : user?.email
-    ? user.email.charAt(0).toUpperCase()
-    : 'U'
-
   const userDisplayName = profile?.nombre || user?.email?.split('@')[0] || 'Usuario'
   const tenantDisplayName = tenantName || user?.tenantName || ''
 
-  const effectiveRole = profile?.rol
-    ? String(profile.rol).toUpperCase()
-    : String(user?.role || (user?.roles && user?.roles[0]) || 'UNASSIGNED').toUpperCase()
+  const role = normalizeRole(profile?.rol ?? user?.role ?? user?.roles?.[0])
+  const isAdmin = isOwnerRole(role)
+  const roleLabel = ROLE_LABELS[role] || 'Sin Rol Asignado'
 
-  const isAdmin = effectiveRole === 'ADMIN' || effectiveRole === 'OWNER'
-  const roleLabel = ROLE_LABELS[effectiveRole] || 'Sin Rol Asignado'
+  const identity = resolveIdentityAvatar({
+    role,
+    tenantLogoUrl: tenantAvatarUrl,
+    userAvatarUrl: profile?.avatarUrl,
+    tenantName: tenantDisplayName,
+    userName: userDisplayName
+  })
 
   return (
     <>
@@ -157,12 +157,12 @@ const UserDropdown = () => {
       >
         <Avatar
           ref={anchorRef}
-          alt={tenantDisplayName || userDisplayName}
-          src={tenantAvatarUrl || undefined}
+          alt={isAdmin ? tenantDisplayName || userDisplayName : userDisplayName}
+          src={identity.image ?? undefined}
           onClick={handleDropdownOpen}
           className='cursor-pointer bs-[38px] is-[38px] bg-primary text-white font-bold'
         >
-          {tenantDisplayName ? getTenantInitials(tenantDisplayName) : userInitial}
+          {identity.initials}
         </Avatar>
       </Badge>
       <Popper
@@ -186,11 +186,11 @@ const UserDropdown = () => {
                   {/* Cabecera de Identidad Autenticada */}
                   <div className='flex items-center plb-2 pli-5 gap-3' tabIndex={-1}>
                     <Avatar
-                      alt={userDisplayName}
-                      src={profile?.avatarUrl}
+                      alt={isAdmin ? tenantDisplayName || userDisplayName : userDisplayName}
+                      src={identity.image ?? undefined}
                       className='bg-primary text-white font-bold bs-11 is-11 shadow-xs'
                     >
-                      {userInitial}
+                      {identity.initials}
                     </Avatar>
                     <div className='flex items-start flex-col overflow-hidden'>
                       <Typography className='font-bold text-sm text-[#1E1B2E] truncate w-full' title={userDisplayName}>

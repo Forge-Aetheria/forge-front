@@ -39,10 +39,12 @@ import {
   getInventoryTemplates
 } from '@/services/inventoryService'
 import type {
+  ProductTemplate,
   WarehouseOperationOrder,
   WarehouseOperationType,
   Warehouse
 } from '@/types/inventoryTypes'
+import QuickCreateProductModal from './components/QuickCreateProductModal'
 
 interface Props {
   id: string
@@ -65,6 +67,28 @@ interface DraftLine {
   cantidad: string
 }
 
+const toVariantOptions = (templates: ProductTemplate[]): VariantOption[] => {
+  const vOpts: VariantOption[] = []
+
+  templates.forEach(t => {
+    t.variants.forEach(v => {
+      const attrLabel = v.combinationValues.map(a => a.valueName).join('/') || 'Estándar'
+
+      vOpts.push({
+        templateId: t.id,
+        variantId: v.id,
+        templateName: t.name,
+        sku: v.sku,
+        label: `${t.name} - ${v.sku} (${attrLabel})`,
+        uom: t.uomCode || 'UNIDADES',
+        costPrice: v.costPrice || t.standardCost || 0
+      })
+    })
+  })
+
+  return vOpts
+}
+
 export const OperationOrderDetailView = ({ id, defaultType = 'RECEIPT' }: Props) => {
   const router = useRouter()
   const isCreate = id === 'create'
@@ -75,6 +99,13 @@ export const OperationOrderDetailView = ({ id, defaultType = 'RECEIPT' }: Props)
   const [warehouses, setWarehouses] = useState<Warehouse[]>([])
   const [variantOptions, setVariantOptions] = useState<VariantOption[]>([])
   const [submitting, setSubmitting] = useState(false)
+  const [quickCreateLineId, setQuickCreateLineId] = useState<string | null>(null)
+  const [openAutocompleteLineId, setOpenAutocompleteLineId] = useState<string | null>(null)
+
+  const [quickCreatePrefill, setQuickCreatePrefill] = useState<{ name: string; sku: string }>({
+    name: '',
+    sku: ''
+  })
 
   // Form states for creation / editing
   const [tipo, setTipo] = useState<WarehouseOperationType>(defaultType)
@@ -140,23 +171,8 @@ export const OperationOrderDetailView = ({ id, defaultType = 'RECEIPT' }: Props)
           setDestWhId(whs.length > 1 ? whs[1].id : whs[0].id)
         }
 
-        const vOpts: VariantOption[] = []
+        const vOpts = toVariantOptions(templates)
 
-        templates.forEach(t => {
-          t.variants.forEach(v => {
-            const attrLabel = v.combinationValues.map(a => a.valueName).join('/') || 'Estándar'
-
-            vOpts.push({
-              templateId: t.id,
-              variantId: v.id,
-              templateName: t.name,
-              sku: v.sku,
-              label: `${t.name} - ${v.sku} (${attrLabel})`,
-              uom: t.uomCode || 'UNIDADES',
-              costPrice: v.costPrice || t.standardCost || 0
-            })
-          })
-        })
         setVariantOptions(vOpts)
 
         if (isCreate && vOpts.length > 0) {
@@ -218,6 +234,24 @@ export const OperationOrderDetailView = ({ id, defaultType = 'RECEIPT' }: Props)
 
   const handleRemoveLine = (tempId: string) => {
     setLines(prev => prev.filter(l => l.tempId !== tempId))
+  }
+
+  const handleQuickCreateCreated = (created: ProductTemplate) => {
+    const createdOption = toVariantOptions([created])[0]
+
+    if (createdOption) {
+      setVariantOptions(prev => [...prev, createdOption])
+
+      setLines(prev =>
+        prev.map(l => (l.tempId === quickCreateLineId ? { ...l, variantOption: createdOption } : l))
+      )
+    }
+
+    getInventoryTemplates(true)
+      .then(templates => setVariantOptions(toVariantOptions(templates)))
+      .catch(() => undefined)
+
+    setQuickCreateLineId(null)
   }
 
   const handleSaveOrder = async () => {
@@ -728,13 +762,40 @@ return
                           options={variantOptions}
                           getOptionLabel={opt => opt.label}
                           value={line.variantOption}
+                          open={openAutocompleteLineId === line.tempId}
+                          onOpen={() => setOpenAutocompleteLineId(line.tempId)}
+                          onClose={() => setOpenAutocompleteLineId(null)}
+                          onInputChange={(_, value) =>
+                            setQuickCreatePrefill({ name: value, sku: value.toUpperCase() })
+                          }
                           onChange={(_, val) => {
                             setLines(prev =>
                               prev.map(l => (l.tempId === line.tempId ? { ...l, variantOption: val } : l))
                             )
                           }}
+                          noOptionsText={
+                            <Button
+                              size='small'
+                              variant='text'
+                              onClick={() => {
+                                setOpenAutocompleteLineId(null)
+                                setQuickCreateLineId(line.tempId)
+                              }}
+                            >
+                              + Crear nuevo producto
+                            </Button>
+                          }
                           renderInput={params => <CustomTextField {...params} placeholder='Seleccionar artículo...' size='small' />}
                         />
+                        {variantOptions.length === 0 && (
+                          <Button
+                            size='small'
+                            variant='text'
+                            onClick={() => setQuickCreateLineId(line.tempId)}
+                          >
+                            + Crear nuevo producto
+                          </Button>
+                        )}
                       </TableCell>
                       <TableCell sx={{ py: 1.5, px: 2, fontFamily: 'monospace', fontSize: '0.75rem', color: '#6B7280' }}>
                         {line.variantOption?.sku || '—'}
@@ -900,6 +961,14 @@ return
           {toast.message}
         </Alert>
       </Snackbar>
+
+      <QuickCreateProductModal
+        open={quickCreateLineId !== null}
+        initialName={quickCreatePrefill.name}
+        initialSku={quickCreatePrefill.sku}
+        onClose={() => setQuickCreateLineId(null)}
+        onCreated={handleQuickCreateCreated}
+      />
     </div>
   )
 }
