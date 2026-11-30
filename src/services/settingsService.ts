@@ -113,8 +113,8 @@ const mapMe = (me: AuthenticatedUser): UserProfile => ({
   rol: normalizeRole(me.role, me.roles),
   tenantId: me.tenantId,
   tenantName: me.tenantName,
-  ultimoIngreso: me.lastLoginAt ? new Date(me.lastLoginAt).toLocaleString('es-VE') : undefined,
-  creadoEn: me.createdAt ? new Date(me.createdAt).toLocaleDateString('es-VE') : ''
+  ultimoIngreso: me.lastLoginAt ?? undefined,
+  creadoEn: me.createdAt ?? ''
 })
 
 const getTenantSetting = async (key: string): Promise<string> => {

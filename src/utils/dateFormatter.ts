@@ -85,3 +85,30 @@ export function formatDate(
 
   return dateTime.setLocale(locale).toFormat('dd/LL/yyyy')
 }
+
+/**
+ * Shared, reusable time-only formatter for the entire forge-front system.
+ *
+ * Same contract as {@link formatDateTime} but renders only `HH:mm` (or
+ * `HH:mm:ss` when `includeSeconds` is set). Used by badges and short labels
+ * that must not show a date.
+ */
+export function formatTime(
+  value: Date | number | string | null | undefined,
+  options: DateFormatOptions & { includeSeconds?: boolean } = {}
+): string {
+  const {
+    locale = DEFAULT_LOCALE,
+    zone = DEFAULT_ZONE,
+    fallback = DEFAULT_FALLBACK,
+    includeSeconds = false
+  } = options
+
+  const dateTime = resolve(value, zone)
+
+  if (dateTime === null || !dateTime.isValid) {
+    return isAlreadyHumanString(value) ? value : fallback
+  }
+
+  return dateTime.setLocale(locale).toFormat(includeSeconds ? 'HH:mm:ss' : 'HH:mm')
+}

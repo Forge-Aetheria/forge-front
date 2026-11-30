@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 
+
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -21,6 +22,8 @@ import MenuItem from '@mui/material/MenuItem';
 import Snackbar from '@mui/material/Snackbar';
 import Alert from '@mui/material/Alert';
 import CircularProgress from '@mui/material/CircularProgress';
+
+import { formatDate } from '@/utils/dateFormatter'
 
 import CustomTextField from '@core/components/mui/TextField';
 
@@ -436,7 +439,7 @@ return;
                     value={vigenciaDias}
                     onChange={e => setVigenciaDias(Math.max(1, parseInt(e.target.value) || 1))}
                     inputProps={{ min: 1, max: 90 }}
-                    helperText={`Vence el: ${new Date(Date.now() + vigenciaDias * 24 * 60 * 60 * 1000).toLocaleDateString('es-VE')}`}
+                    helperText={`Vence el: ${formatDate(Date.now() + vigenciaDias * 24 * 60 * 60 * 1000)}`}
                     disabled={isSubmitting}
                   />
                 </Grid>

@@ -2,12 +2,15 @@
 
 import React from 'react'
 
+
 import Drawer from '@mui/material/Drawer'
 import Typography from '@mui/material/Typography'
 
 import IconButton from '@mui/material/IconButton'
 import TextField from '@mui/material/TextField'
 import Button from '@mui/material/Button'
+
+import { formatDateTime } from '@/utils/dateFormatter'
 
 import CustomChip from '@core/components/mui/Chip'
 
@@ -266,7 +269,7 @@ const OperationDetailDrawer: React.FC<OperationDetailDrawerProps> = ({
               <i className='tabler-circle-check text-base' />
               <span>
                 Operación validada el{' '}
-                {new Date(order.fecha_efectiva).toLocaleString('es-VE')} y asentada en el Kárdex.
+                {formatDateTime(order.fecha_efectiva)} y asentada en el Kárdex.
               </span>
             </div>
           )}

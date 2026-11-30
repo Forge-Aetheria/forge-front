@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
-import { formatDate, formatDateTime } from './dateFormatter'
+import { formatDate, formatDateTime, formatTime } from './dateFormatter'
 
 const ISO = '2026-11-28T23:00:20.936Z'
 
@@ -42,5 +42,27 @@ describe('formatDate (shared formatter)', () => {
 
   it('returns the fallback for empty input', () => {
     assert.equal(formatDate(null), '—')
+  })
+})
+
+describe('formatTime (shared formatter)', () => {
+  it('renders time only in the default timezone', () => {
+    assert.equal(formatTime(ISO), '19:00')
+  })
+
+  it('supports seconds', () => {
+    assert.equal(formatTime(ISO, { includeSeconds: true }), '19:00:20')
+  })
+
+  it('accepts Date and epoch millis', () => {
+    const date = new Date(ISO)
+
+    assert.equal(formatTime(date), '19:00')
+    assert.equal(formatTime(date.getTime()), '19:00')
+  })
+
+  it('returns the fallback for empty or invalid input', () => {
+    assert.equal(formatTime(null), '—')
+    assert.equal(formatTime(''), '—')
   })
 })

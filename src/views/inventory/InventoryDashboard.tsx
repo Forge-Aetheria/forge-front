@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react'
 
+
 import Link from 'next/link'
 
 import Typography from '@mui/material/Typography'
@@ -13,6 +14,8 @@ import Divider from '@mui/material/Divider'
 import Snackbar from '@mui/material/Snackbar'
 import Alert from '@mui/material/Alert'
 import Skeleton from '@mui/material/Skeleton'
+
+import { formatDate } from '@/utils/dateFormatter'
 
 import CustomChip from '@core/components/mui/Chip'
 
@@ -302,7 +305,7 @@ const InventoryDashboard = () => {
                           </span>
                           <span className='text-[#6B7280] text-xs'>
                             Ref: <strong>{mov.documento_referencia}</strong> ·{' '}
-                            {new Date(mov.fecha).toLocaleDateString('es-VE')}
+                            {formatDate(mov.fecha)}
                           </span>
                         </div>
                       </div>

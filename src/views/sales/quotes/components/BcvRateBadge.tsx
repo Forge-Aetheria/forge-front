@@ -4,6 +4,9 @@ import React from 'react';
 
 import Tooltip from '@mui/material/Tooltip';
 
+import { formatTime } from '@/utils/dateFormatter'
+
+
 import type { BcvRate } from '@/types/salesQuotesTypes';
 
 interface Props {
@@ -20,7 +23,7 @@ export const BcvRateBadge: React.FC<Props> = ({ rate, onRefresh, compact = false
           <p className="font-semibold text-white">Tasa Oficial Banco Central de Venezuela</p>
           <p className="text-gray-300">Fecha valor: {rate.fecha_valor}</p>
           <p className="text-gray-300">
-            Sincronizado: {new Date(rate.sincronizado_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            Sincronizado: {formatTime(rate.sincronizado_at)}
           </p>
         </div>
       }

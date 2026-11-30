@@ -86,9 +86,7 @@ export const mapGqlUserToErpUser = (gql: GqlTenantUser): ErpUser => {
     ? mapGqlRoleToSystemRole(primaryRole.name)
     : 'UNASSIGNED'
 
-  const createdDate = gql.createdAt
-    ? new Date(gql.createdAt).toLocaleDateString('es-VE')
-    : 'Reciente'
+  const createdDate = gql.createdAt ?? 'Reciente'
 
   return {
     id: gql.id,
