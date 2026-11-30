@@ -23,6 +23,7 @@ import CustomChip from '@core/components/mui/Chip'
 import { useAuth } from '@/contexts/AuthContext'
 import { settingsService } from '@/services/settingsService'
 import type { CompanySettings, UserProfile } from '@/types/settingsTypes'
+import { isOwnerRole, resolveIdentityAvatar } from '@/utils/identityAvatar'
 import { getTenantInitials } from '@/utils/tenantAvatar'
 
 const ROLE_DISPLAY_NAMES: Record<string, string> = {
@@ -35,7 +36,7 @@ const ROLE_DISPLAY_NAMES: Record<string, string> = {
 }
 
 const UserProfileView: React.FC = () => {
-  const { refreshUser } = useAuth()
+  const { refreshUser, hasPermission } = useAuth()
   const [loading, setLoading] = useState(true)
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [company, setCompany] = useState<CompanySettings | null>(null)
@@ -123,7 +124,15 @@ const UserProfileView: React.FC = () => {
     }
   }
 
+  const canManageTenantLogo = isOwnerRole(profile?.rol) || hasPermission('iam:settings:manage')
+
   const persistTenantAvatar = async (logoUrl: string, successMessage: string) => {
+    if (!canManageTenantLogo) {
+      setToast({ open: true, message: 'No tiene permisos para modificar la imagen de la empresa.', severity: 'error' })
+
+      return
+    }
+
     setUploadingTenantAvatar(true)
 
     try {
@@ -245,8 +254,16 @@ const UserProfileView: React.FC = () => {
     )
   }
 
-  const isProfileAdmin = profile?.rol === 'ADMIN'
+  const isProfileAdmin = isOwnerRole(profile?.rol)
   const roleName = profile ? ROLE_DISPLAY_NAMES[profile.rol] || profile.rol : 'Sin Rol Asignado'
+
+  const identity = resolveIdentityAvatar({
+    role: profile?.rol,
+    tenantLogoUrl: tenantAvatarUrl,
+    userAvatarUrl: profile?.avatarUrl,
+    tenantName: company?.nombreComercial || profile?.tenantName,
+    userName: nombre
+  })
 
   return (
     <div className='flex flex-col gap-6 p-1'>
@@ -302,8 +319,8 @@ const UserProfileView: React.FC = () => {
             <CardContent className='p-6 flex flex-col items-center text-center'>
               <div className='relative mb-2'>
                 <Avatar
-                  alt={company?.nombreComercial || profile?.tenantName || nombre}
-                  src={tenantAvatarUrl || undefined}
+                  alt={isProfileAdmin ? company?.nombreComercial || profile?.tenantName || nombre : nombre}
+                  src={identity.image ?? undefined}
                   sx={{
                     width: 100,
                     height: 100,
@@ -315,7 +332,7 @@ const UserProfileView: React.FC = () => {
                     boxShadow: '0 4px 14px rgba(108, 92, 231, 0.25)'
                   }}
                 >
-                  {getTenantInitials(company?.nombreComercial || profile?.tenantName)}
+                  {identity.initials}
                 </Avatar>
 
                 <input
@@ -326,28 +343,30 @@ const UserProfileView: React.FC = () => {
                   onChange={handleTenantAvatarChange}
                 />
 
-                <IconButton
-                  size='small'
-                  disabled={uploadingTenantAvatar}
-                  onClick={() => tenantAvatarInputRef.current?.click()}
-                  aria-label='Cambiar imagen de la empresa'
-                  sx={{
-                    position: 'absolute',
-                    bottom: -2,
-                    right: -2,
-                    backgroundColor: '#6C5CE7',
-                    color: '#FFFFFF',
-                    border: '2px solid #FFFFFF',
-                    boxShadow: '0 4px 10px rgba(108, 92, 231, 0.35)',
-                    '&:hover': { backgroundColor: '#5B4CDB' }
-                  }}
-                >
-                  {uploadingTenantAvatar ? (
-                    <CircularProgress size={14} color='inherit' />
-                  ) : (
-                    <i className='tabler-plus text-sm' />
-                  )}
-                </IconButton>
+                {canManageTenantLogo && (
+                  <IconButton
+                    size='small'
+                    disabled={uploadingTenantAvatar}
+                    onClick={() => tenantAvatarInputRef.current?.click()}
+                    aria-label='Cambiar imagen de la empresa'
+                    sx={{
+                      position: 'absolute',
+                      bottom: -2,
+                      right: -2,
+                      backgroundColor: '#6C5CE7',
+                      color: '#FFFFFF',
+                      border: '2px solid #FFFFFF',
+                      boxShadow: '0 4px 10px rgba(108, 92, 231, 0.35)',
+                      '&:hover': { backgroundColor: '#5B4CDB' }
+                    }}
+                  >
+                    {uploadingTenantAvatar ? (
+                      <CircularProgress size={14} color='inherit' />
+                    ) : (
+                      <i className='tabler-plus text-sm' />
+                    )}
+                  </IconButton>
+                )}
 
                 {uploadingTenantAvatar && (
                   <div className='absolute inset-0 rounded-full bg-black/35 flex items-center justify-center'>
@@ -370,7 +389,7 @@ const UserProfileView: React.FC = () => {
                 variant='tonal'
               />
 
-              {tenantAvatarUrl && (
+              {canManageTenantLogo && tenantAvatarUrl && (
                 <button
                   type='button'
                   onClick={handleRemoveTenantAvatar}
