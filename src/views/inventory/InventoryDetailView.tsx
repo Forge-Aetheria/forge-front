@@ -3,6 +3,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react'
 
+
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
@@ -33,6 +34,8 @@ import DialogContent from '@mui/material/DialogContent'
 import DialogActions from '@mui/material/DialogActions'
 import Snackbar from '@mui/material/Snackbar'
 import Alert from '@mui/material/Alert'
+
+import { formatDate } from '@/utils/dateFormatter'
 
 import { useBcvRate } from '@/hooks/useBcvRate'
 
@@ -1822,11 +1825,7 @@ const InventoryDetailView: React.FC<Props> = ({ id }) => {
                                 {idx + 1}
                               </TableCell>
                               <TableCell className='text-xs font-mono text-[#6B7280] whitespace-nowrap'>
-                                {new Date(mov.fecha).toLocaleDateString('es-VE', {
-                                  day: '2-digit',
-                                  month: 'short',
-                                  year: 'numeric'
-                                })}
+                                {formatDate(mov.fecha)}
                               </TableCell>
                               <TableCell className='text-xs font-mono font-bold text-[#6C5CE7]'>
                                 {mov.documento_referencia}

@@ -667,7 +667,7 @@ return found
       saldoPendienteUsd: 0,
       saldoPendienteVes: 0,
       motivoAnulacion: motivo,
-      anuladaEn: new Date().toLocaleString('es-VE'),
+      anuladaEn: new Date().toISOString(),
       anuladaPor
     }
 
@@ -914,7 +914,7 @@ return found
       motivo: input.motivo,
       montoUsd: totalUsd,
       montoVes: totalVes,
-      creadoEn: new Date().toLocaleString('es-VE')
+      creadoEn: new Date().toISOString()
     }
 
     const updatedInvoice: AccountingInvoice = {
@@ -1300,7 +1300,7 @@ return found
       cuentaBancariaId: input.cuentaBancariaId,
       cuentaBancariaInfo: input.cuentaBancariaInfo,
       estado: 'CONFIRMADO',
-      creadoEn: new Date().toLocaleString('es-VE')
+      creadoEn: new Date().toISOString()
     }
 
     // Cuentas contables para el asiento
@@ -1548,7 +1548,7 @@ return found
       totalDebeVes,
       totalHaberVes,
       creadoPor: input.creadoPor,
-      creadoEn: new Date().toLocaleString('es-VE', { dateStyle: 'short', timeStyle: 'short' }),
+      creadoEn: new Date().toISOString(),
       notas: input.notas,
       lineas: input.lineas.map((l, idx) => ({ ...l, id: `as-l-${Date.now()}-${idx}` }))
     }
@@ -1916,7 +1916,7 @@ return found
       cuentaBancariaId: input.cuentaBancariaId,
       cuentaBancariaInfo: input.cuentaBancariaInfo,
       estado: 'CONFIRMADO',
-      creadoEn: new Date().toLocaleString('es-VE')
+      creadoEn: new Date().toISOString()
     }
 
     // Generar Asiento Contable del Pago

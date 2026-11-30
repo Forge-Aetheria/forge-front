@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react'
 
+
 import Grid from '@mui/material/Grid'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
@@ -15,6 +16,8 @@ import Snackbar from '@mui/material/Snackbar'
 import Alert from '@mui/material/Alert'
 import CircularProgress from '@mui/material/CircularProgress'
 import Skeleton from '@mui/material/Skeleton'
+
+import { formatDate, formatDateTime } from '@/utils/dateFormatter'
 
 import CustomChip from '@core/components/mui/Chip'
 import { useAuth } from '@/contexts/AuthContext'
@@ -402,12 +405,12 @@ const UserProfileView: React.FC = () => {
 
               <div className='flex items-center justify-between py-1 border-b border-[#F4F3F8]'>
                 <span>Último Acceso Registrado:</span>
-                <span className='text-[#1E1B2E]'>{profile?.ultimoIngreso || 'Hoy'}</span>
+                <span className='text-[#1E1B2E]'>{profile?.ultimoIngreso ? formatDateTime(profile.ultimoIngreso) : 'Hoy'}</span>
               </div>
 
               <div className='flex items-center justify-between py-1 border-b border-[#F4F3F8]'>
                 <span>Fecha de Alta:</span>
-                <span className='text-[#1E1B2E]'>{profile?.creadoEn || '15/01/2026'}</span>
+                <span className='text-[#1E1B2E]'>{profile?.creadoEn ? formatDate(profile.creadoEn) : '15/01/2026'}</span>
               </div>
 
               <div className='bg-[#F8F7FC] p-3 rounded-xl border border-[#E6E4F0] mt-1 text-[11px] text-[#6B7280] leading-relaxed'>

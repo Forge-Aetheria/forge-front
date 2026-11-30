@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useMemo, useCallback } from 'react'
 
+
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
@@ -29,6 +30,8 @@ import Dialog from '@mui/material/Dialog'
 import DialogTitle from '@mui/material/DialogTitle'
 import DialogContent from '@mui/material/DialogContent'
 import DialogActions from '@mui/material/DialogActions'
+
+import { formatDateTime } from '@/utils/dateFormatter'
 
 import CustomChip from '@core/components/mui/Chip'
 
@@ -1099,11 +1102,11 @@ return purchasesService.calculateTotals(
 
               <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: '1px solid #F1F5F9' }}>
                 <span>Fecha de Registro (Creado):</span>
-                <strong style={{ color: '#1E1B2E' }}>{new Date(quote.created_at).toLocaleString()}</strong>
+                <strong style={{ color: '#1E1B2E' }}>{formatDateTime(quote.created_at)}</strong>
               </Box>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: '1px solid #F1F5F9' }}>
                 <span>Última Modificación:</span>
-                <strong style={{ color: '#1E1B2E' }}>{new Date(quote.updated_at).toLocaleString()}</strong>
+                <strong style={{ color: '#1E1B2E' }}>{formatDateTime(quote.updated_at)}</strong>
               </Box>
               {quote.correlativo_orden_compra && (
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: '1px solid #F1F5F9', color: '#10B981', fontWeight: 600 }}>

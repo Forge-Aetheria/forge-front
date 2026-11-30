@@ -2,6 +2,7 @@
 
 // MUI Imports
 import Dialog from '@mui/material/Dialog'
+
 import DialogTitle from '@mui/material/DialogTitle'
 import DialogContent from '@mui/material/DialogContent'
 import DialogActions from '@mui/material/DialogActions'
@@ -9,6 +10,8 @@ import Typography from '@mui/material/Typography'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
 import IconButton from '@mui/material/IconButton'
+
+import { formatTime } from '@/utils/dateFormatter'
 
 // Type Imports
 import type { ParkedOrder } from '@/types/posTypes'
@@ -78,7 +81,7 @@ const POSParkedOrdersModal = ({
                   {order.customer.name}
                 </Typography>
                 <Typography variant='caption' className='text-textSecondary text-[11px]'>
-                  Pausado: {new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  Pausado: {formatTime(order.createdAt)}
                 </Typography>
               </div>
 

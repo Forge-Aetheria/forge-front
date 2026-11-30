@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
+
 import Link from 'next/link'
 
 import Card from '@mui/material/Card'
@@ -19,6 +20,8 @@ import TableCell from '@mui/material/TableCell'
 import TablePagination from '@mui/material/TablePagination'
 import Snackbar from '@mui/material/Snackbar'
 import Alert from '@mui/material/Alert'
+
+import { formatDateTime } from '@/utils/dateFormatter'
 
 import { useBcvRate } from '@/hooks/useBcvRate'
 
@@ -138,21 +141,7 @@ const InventoryKardexView = () => {
     return { totalIn, totalOut, totalValueMovedUsd }
   }, [filteredMovements])
 
-  const formatDate = (iso: string) => {
-    try {
-      const d = new Date(iso)
-
-      return d.toLocaleDateString('es-VE', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      })
-    } catch {
-      return iso
-    }
-  }
+  const formatDate = (iso: string) => formatDateTime(iso)
 
   return (
     <div className='flex flex-col gap-6'>

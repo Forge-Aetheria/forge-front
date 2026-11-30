@@ -3,6 +3,7 @@
 // React Imports
 import { useState, useEffect } from 'react'
 
+
 // Next Imports
 import Link from 'next/link'
 
@@ -16,6 +17,8 @@ import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
 import Divider from '@mui/material/Divider'
 import Alert from '@mui/material/Alert'
+
+import { formatDateTime } from '@/utils/dateFormatter'
 
 import CustomTextField from '@core/components/mui/TextField'
 
@@ -112,7 +115,7 @@ const POSShiftManagement = () => {
               </div>
               <div className='flex justify-between items-center'>
                 <Typography variant='body2' className='text-textSecondary'>Hora de Apertura:</Typography>
-                <Typography variant='body1'>{new Date(shift.openingDate).toLocaleString()}</Typography>
+                <Typography variant='body1'>{formatDateTime(shift.openingDate)}</Typography>
               </div>
 
               <Divider />

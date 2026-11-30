@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
+
 import Link from 'next/link'
 
 import Card from '@mui/material/Card'
@@ -27,6 +28,8 @@ import Divider from '@mui/material/Divider'
 import Popover from '@mui/material/Popover'
 import Snackbar from '@mui/material/Snackbar'
 import Alert from '@mui/material/Alert'
+
+import { formatDateTime } from '@/utils/dateFormatter'
 
 import { useBcvRate } from '@/hooks/useBcvRate'
 
@@ -284,19 +287,7 @@ const InventoryAdjustmentsView = () => {
     return filteredAdjustments.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
   }, [filteredAdjustments, page, rowsPerPage])
 
-  const formatDate = (iso: string) => {
-    try {
-      return new Date(iso).toLocaleDateString('es-VE', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      })
-    } catch {
-      return iso
-    }
-  }
+  const formatDate = (iso: string) => formatDateTime(iso)
 
   const activeNoteRow = useMemo(
     () => draftRows.find(r => r.tempId === activeNoteTempId) || null,

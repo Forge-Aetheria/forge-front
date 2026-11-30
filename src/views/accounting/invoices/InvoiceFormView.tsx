@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react'
 
+
 import Card from '@mui/material/Card'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
@@ -22,6 +23,8 @@ import TableRow from '@mui/material/TableRow'
 import Tooltip from '@mui/material/Tooltip'
 import Snackbar from '@mui/material/Snackbar'
 import Alert from '@mui/material/Alert'
+
+import { formatDateTime } from '@/utils/dateFormatter'
 
 import CustomChip from '@core/components/mui/Chip'
 
@@ -897,7 +900,7 @@ return {
           }}
         >
           <strong>Factura Anulada:</strong> {currentInvoice.motivoAnulacion || 'Documento anulado'}.
-          {currentInvoice.anuladaEn && ` Anulada el ${currentInvoice.anuladaEn}`}
+          {currentInvoice.anuladaEn && ` Anulada el ${formatDateTime(currentInvoice.anuladaEn)}`}
           {currentInvoice.anuladaPor && ` por ${currentInvoice.anuladaPor}`}. El saldo pendiente es $0.00 y el asiento contable fue cancelado.
         </Alert>
       )}
@@ -1727,7 +1730,7 @@ return options.filter(
                         <TableCell align='right' sx={{ fontWeight: 600, color: '#475569' }}>
                           {nc.montoVes.toLocaleString('es-VE', { minimumFractionDigits: 2 })} Bs.
                         </TableCell>
-                        <TableCell sx={{ color: '#64748B', fontSize: '0.85rem' }}>{nc.creadoEn}</TableCell>
+                        <TableCell sx={{ color: '#64748B', fontSize: '0.85rem' }}>{formatDateTime(nc.creadoEn)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

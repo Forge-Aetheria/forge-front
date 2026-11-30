@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState, useCallback } from 'react'
 
+
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
@@ -26,6 +27,8 @@ import TableBody from '@mui/material/TableBody'
 import TableRow from '@mui/material/TableRow'
 import TableCell from '@mui/material/TableCell'
 import TablePagination from '@mui/material/TablePagination'
+
+import { formatDate as formatDateShared } from '@/utils/dateFormatter'
 
 import CustomChip from '@core/components/mui/Chip'
 import CustomTextField from '@core/components/mui/TextField'
@@ -168,20 +171,7 @@ export const LandedCostsListView: React.FC = () => {
     }
   }
 
-  const formatDate = (iso: string) => {
-    try {
-      const d = new Date(iso)
-
-      
-return d.toLocaleDateString('es-VE', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric'
-      })
-    } catch {
-      return iso
-    }
-  }
+  const formatDate = (iso: string) => formatDateShared(iso)
 
   return (
     <div className='flex flex-col gap-6 w-full'>

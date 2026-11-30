@@ -3,6 +3,7 @@
 // React Imports
 import { useEffect, useState, useMemo } from 'react'
 
+
 // MUI Imports
 import Dialog from '@mui/material/Dialog'
 import DialogTitle from '@mui/material/DialogTitle'
@@ -10,6 +11,8 @@ import DialogContent from '@mui/material/DialogContent'
 import DialogActions from '@mui/material/DialogActions'
 import Typography from '@mui/material/Typography'
 import Button from '@mui/material/Button'
+
+import { formatDateTime } from '@/utils/dateFormatter'
 
 // Type Imports
 import type { ProductTemplate, ProductVariant } from '@/types/inventoryTypes'
@@ -215,7 +218,7 @@ const POSTerminalView = () => {
       changeMethod,
       bcvRate,
       fiscalMode,
-      date: new Date().toLocaleString()
+      date: formatDateTime(new Date())
     }
 
     setCompletedSaleModal(saleRecord)
