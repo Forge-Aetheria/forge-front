@@ -1,6 +1,6 @@
 import { expect, test } from './helpers/fixtures'
 import { liveGraphql } from './helpers/graphql'
-import { recordOperation } from './helpers/coverage-store'
+import { recordOperation, recordView } from './helpers/coverage-store'
 import { E2E_FIXTURES } from './helpers/fixtures-data'
 
 const CREATE_SALES_QUOTE = `
@@ -68,7 +68,7 @@ test.describe('Live sales quotes', () => {
     recordOperation('GetVariants')
     expect(variants.variants.length).toBeGreaterThan(0)
 
-    const assertQuoteViewRenders = async (path: string) => {
+    const assertQuoteViewRenders = async (path: string, manifestPath: string) => {
       await page.goto(path, { waitUntil: 'domcontentloaded' })
 
       await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {
@@ -82,10 +82,13 @@ test.describe('Live sales quotes', () => {
       const bodyText = await page.locator('body').innerText().catch(() => '')
 
       expect(bodyText).not.toMatch(/Application error|Unhandled Runtime Error/i)
+      expect(bodyText).toContain(String(created.createSalesQuote.number))
+
+      recordView(manifestPath)
     }
 
-    await assertQuoteViewRenders('/sales/quotes')
-    await assertQuoteViewRenders(`/sales/quotes/${quoteId}`)
-    await assertQuoteViewRenders(`/sales/quotes/${quoteId}/edit`)
+    await assertQuoteViewRenders('/sales/quotes', '/sales/quotes')
+    await assertQuoteViewRenders(`/sales/quotes/${quoteId}`, '/sales/quotes/:id')
+    await assertQuoteViewRenders(`/sales/quotes/${quoteId}/edit`, '/sales/quotes/:id/edit')
   })
 })

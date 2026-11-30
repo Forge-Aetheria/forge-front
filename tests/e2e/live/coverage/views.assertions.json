@@ -1,0 +1,228 @@
+{
+  "version": 1,
+  "views": {
+    "/about": {
+      "type": "data",
+      "fixtureKey": "bcvRate"
+    },
+    "/accounting": {
+      "type": "data",
+      "fixtureKey": "bcvRate"
+    },
+    "/accounting/chart-of-accounts": {
+      "type": "data",
+      "fixtureKey": "bcvRate"
+    },
+    "/accounting/credit-notes": {
+      "type": "empty",
+      "pattern": "No se encontraron",
+      "reason": "Live tenant has no seeded credit notes; the list renders its empty state by design."
+    },
+    "/accounting/dashboard": {
+      "type": "data",
+      "fixtureKey": "bcvRate"
+    },
+    "/accounting/invoices": {
+      "type": "empty",
+      "pattern": "No se encontraron",
+      "reason": "Live tenant has no seeded invoices; the list renders its empty state by design."
+    },
+    "/accounting/journal-entries": {
+      "type": "data",
+      "fixtureKey": "bcvRate"
+    },
+    "/accounting/journals": {
+      "type": "data",
+      "fixtureKey": "bcvRate"
+    },
+    "/accounting/payments": {
+      "type": "data",
+      "fixtureKey": "bcvRate"
+    },
+    "/accounting/payments/batches": {
+      "type": "empty",
+      "pattern": "No hay",
+      "reason": "Live tenant has no seeded payment batches; the view renders its empty state by design."
+    },
+    "/accounting/reports": {
+      "type": "data",
+      "fixtureKey": "bcvRate"
+    },
+    "/accounting/reports/balance-sheet": {
+      "type": "data",
+      "fixtureKey": "bcvRate"
+    },
+    "/accounting/reports/general-ledger": {
+      "type": "data",
+      "fixtureKey": "bcvRate"
+    },
+    "/accounting/reports/profit-and-loss": {
+      "type": "data",
+      "fixtureKey": "bcvRate"
+    },
+    "/accounting/reports/trial-balance": {
+      "type": "data",
+      "fixtureKey": "bcvRate"
+    },
+    "/contacts": {
+      "type": "data",
+      "fixtureKey": "customerLegalName"
+    },
+    "/contacts/:id": {
+      "type": "data",
+      "fixtureKey": "customerLegalName"
+    },
+    "/contacts/bank-accounts": {
+      "type": "empty",
+      "pattern": "No se encontraron",
+      "reason": "Live tenant has no seeded bank accounts; the list renders its empty state by design."
+    },
+    "/contacts/bank-accounts/create": {
+      "type": "data",
+      "fixtureKey": "bcvRate"
+    },
+    "/contacts/create": {
+      "type": "data",
+      "fixtureKey": "bcvRate"
+    },
+    "/home": {
+      "type": "data",
+      "fixtureKey": "bcvRate"
+    },
+    "/inventory": {
+      "type": "data",
+      "fixtureKey": "bcvRate"
+    },
+    "/inventory/adjustments": {
+      "type": "empty",
+      "pattern": "No existen",
+      "reason": "Live tenant has no seeded inventory adjustments; the view renders its empty state by design."
+    },
+    "/inventory/kardex": {
+      "type": "empty",
+      "pattern": "No se encontraron",
+      "reason": "Live tenant has no seeded stock movements; the Kardex renders its empty state by design."
+    },
+    "/inventory/operations": {
+      "type": "empty",
+      "pattern": "No se encontraron",
+      "reason": "Live tenant has no seeded warehouse operations; the list renders its empty state by design."
+    },
+    "/inventory/operations/deliveries": {
+      "type": "empty",
+      "pattern": "No se encontraron",
+      "reason": "Live tenant has no seeded delivery orders; the list renders its empty state by design."
+    },
+    "/inventory/operations/deliveries/create": {
+      "type": "data",
+      "fixtureKey": "bcvRate"
+    },
+    "/inventory/operations/landed-costs": {
+      "type": "empty",
+      "pattern": "No se encontraron",
+      "reason": "Live tenant has no seeded landed costs; the list renders its empty state by design."
+    },
+    "/inventory/operations/landed-costs/create": {
+      "type": "empty",
+      "pattern": "No hay",
+      "reason": "Live tenant has no available source documents for a new landed cost; the form shows its empty state."
+    },
+    "/inventory/operations/receipts": {
+      "type": "empty",
+      "pattern": "No se encontraron",
+      "reason": "Live tenant has no seeded reception documents; the list renders its empty state by design."
+    },
+    "/inventory/operations/receipts/create": {
+      "type": "data",
+      "fixtureKey": "bcvRate"
+    },
+    "/inventory/operations/transfers": {
+      "type": "empty",
+      "pattern": "No se encontraron",
+      "reason": "Live tenant has no seeded transfers; the list renders its empty state by design."
+    },
+    "/inventory/operations/transfers/create": {
+      "type": "data",
+      "fixtureKey": "bcvRate"
+    },
+    "/inventory/products": {
+      "type": "data",
+      "fixtureKey": "templateName"
+    },
+    "/inventory/products/:id": {
+      "type": "data",
+      "fixtureKey": "templateName"
+    },
+    "/inventory/products/create": {
+      "type": "data",
+      "fixtureKey": "categoryName"
+    },
+    "/inventory/products/new": {
+      "type": "data",
+      "fixtureKey": "categoryName"
+    },
+    "/inventory/settings": {
+      "type": "data",
+      "fixtureKey": "categoryName"
+    },
+    "/inventory/settings/categories": {
+      "type": "data",
+      "fixtureKey": "categoryName"
+    },
+    "/inventory/settings/locations": {
+      "type": "data",
+      "fixtureKey": "locationCode"
+    },
+    "/inventory/settings/uom": {
+      "type": "data",
+      "fixtureKey": "bcvRate"
+    },
+    "/inventory/settings/warehouses": {
+      "type": "data",
+      "fixtureKey": "warehouseCode"
+    },
+    "/pos/shifts": {
+      "type": "data",
+      "fixtureKey": "bcvRate"
+    },
+    "/pos/terminal": {
+      "type": "data",
+      "fixtureKey": "variantSku"
+    },
+    "/profile": {
+      "type": "data",
+      "fixtureKey": "adminEmail"
+    },
+    "/purchases/quotes": {
+      "type": "data",
+      "fixtureKey": "bcvRate"
+    },
+    "/purchases/quotes/create": {
+      "type": "data",
+      "fixtureKey": "bcvRate"
+    },
+    "/sales/quotes": {
+      "type": "data",
+      "fixtureKey": "bcvRate"
+    },
+    "/sales/quotes/:id": {
+      "type": "coveredBy",
+      "coveredBy": "sales.spec.ts",
+      "reason": "Detail view is exercised and data-asserted by the dedicated sales spec; no static fixture mapping."
+    },
+    "/sales/quotes/:id/edit": {
+      "type": "coveredBy",
+      "coveredBy": "sales.spec.ts",
+      "reason": "Edit view is exercised and data-asserted by the dedicated sales spec; no static fixture mapping."
+    },
+    "/sales/quotes/create": {
+      "type": "data",
+      "fixtureKey": "bcvRate"
+    },
+    "/settings": {
+      "type": "empty",
+      "pattern": "No hay",
+      "reason": "Settings shows the exchange-rate history empty state until a historical rate exists; the BCV seed has no history rows."
+    }
+  }
+}
