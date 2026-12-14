@@ -23,6 +23,7 @@ import CircularProgress from '@mui/material/CircularProgress'
 
 // Context & Hook Imports
 import { useAuth } from '@/contexts/AuthContext'
+import { sanitizeRedirectPath } from '@/utils/redirect'
 
 // Component Imports
 import Link from '@components/Link'
@@ -81,10 +82,17 @@ const Login = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  // Si ya está autenticado, redirigir a /home
+  const resolvePostLoginTarget = () => {
+    if (typeof window === 'undefined') return '/home'
+    const params = new URLSearchParams(window.location.search)
+
+    return sanitizeRedirectPath(params.get('redirectTo'), '/home')
+  }
+
+  // Si ya está autenticado, redirigir al destino seguro
   useEffect(() => {
     if (isAuthenticated) {
-      router.push('/home')
+      router.push(resolvePostLoginTarget())
     }
   }, [isAuthenticated, router])
 
@@ -96,8 +104,8 @@ const Login = () => {
 
     if (!email.trim() || !password) {
       setErrorMessage('Por favor ingresa tu correo electrónico y contraseña.')
-      
-return
+
+      return
     }
 
     setIsSubmitting(true)
@@ -110,7 +118,7 @@ return
     setIsSubmitting(false)
 
     if (res.success) {
-      router.push('/home')
+      router.push(resolvePostLoginTarget())
     } else {
       setErrorMessage(res.error || 'Error al iniciar sesión.')
     }

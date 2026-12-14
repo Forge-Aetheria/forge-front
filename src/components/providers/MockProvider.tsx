@@ -6,13 +6,14 @@ interface MockProviderProps {
   children: ReactNode
 }
 
+const IS_E2E_MOCK_ENABLED =
+  process.env.NODE_ENV !== 'production' && process.env.NEXT_PUBLIC_ENABLE_E2E_MOCKS === 'true'
+
 export const MockProvider = ({ children }: MockProviderProps) => {
-  const [mockReady, setMockReady] = useState(
-    process.env.NEXT_PUBLIC_ENABLE_E2E_MOCKS !== 'true'
-  )
+  const [mockReady, setMockReady] = useState(!IS_E2E_MOCK_ENABLED)
 
   useEffect(() => {
-    if (process.env.NEXT_PUBLIC_ENABLE_E2E_MOCKS === 'true' && typeof window !== 'undefined') {
+    if (IS_E2E_MOCK_ENABLED && typeof window !== 'undefined') {
       import('@/mocks/browser')
         .then(({ worker }) => {
           return worker.start({
