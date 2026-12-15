@@ -161,11 +161,16 @@ test.describe('Live accounting operations', () => {
     recordOperation('CreateJournal')
     expect(journal.createJournal.id).toBeTruthy()
 
-    const makeEntry = (suffix: string) =>
+    const now = new Date()
+    const currentYear = now.getUTCFullYear()
+    const activePostingDate = `${now.toISOString().slice(0, 10)}T00:00:00.000Z`
+    const outOfPeriodDate = `${currentYear - 2}-01-15T00:00:00.000Z`
+
+    const makeEntry = (suffix: string, postingDate = activePostingDate) =>
       liveGraphql<{ createJournalEntry: { id: string } }>(CREATE_ENTRY, {
         input: {
           journalId: journal.createJournal.id,
-          postingDate: '2026-11-29T00:00:00.000Z',
+          postingDate,
           description: `E2E entry ${suffix} ${marker}`,
           exchangeRate: '54.3200',
           idempotencyKey: uuid(),
@@ -176,6 +181,16 @@ test.describe('Live accounting operations', () => {
           ]
         }
       })
+
+    // Negative fiscal-period guard (TICK-098 / REQ-N-001): posting outside an open period must fail
+    const outOfPeriodEntry = await makeEntry('out-of-period', outOfPeriodDate)
+
+    await expect(
+      liveGraphql(POST_ENTRY, {
+        entryId: outOfPeriodEntry.createJournalEntry.id,
+        idempotencyKey: uuid()
+      })
+    ).rejects.toThrow(/No existe un período fiscal/i)
 
     const firstEntry = await makeEntry('reverse')
 
@@ -204,7 +219,7 @@ test.describe('Live accounting operations', () => {
           entryId: firstEntry.createJournalEntry.id,
           exchangeRate: '54.3200',
           idempotencyKey: uuid(),
-          postingDate: '2026-11-29T00:00:00.000Z',
+          postingDate: activePostingDate,
           reason: 'E2E reversal'
         }
       }
@@ -239,8 +254,8 @@ test.describe('Live accounting operations', () => {
     recordOperation('DeactivateAccount')
     expect(deactivated.deactivateAccount.id).toBe(debit.createAccount.id)
 
-    const asOf = '2026-12-31T00:00:00.000Z'
-    const from = '2026-01-01T00:00:00.000Z'
+    const asOf = `${currentYear}-12-31T00:00:00.000Z`
+    const from = `${currentYear}-01-01T00:00:00.000Z`
 
     const trial = await liveGraphql<{ trialBalance: { meta: { balanced: boolean } } }>(TRIAL, { asOf })
 
