@@ -15,8 +15,17 @@ export const getSettingsFromCookie = async (): Promise<Settings> => {
   const cookieStore = await cookies()
 
   const cookieName = themeConfig.settingsCookieName
+  const raw = cookieStore.get(cookieName)?.value
 
-  return JSON.parse(cookieStore.get(cookieName)?.value || '{}')
+  if (!raw) return {}
+
+  try {
+    const parsed = JSON.parse(raw)
+
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
+  } catch {
+    return {}
+  }
 }
 
 export const getMode = async () => {
