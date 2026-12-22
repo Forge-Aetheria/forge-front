@@ -41,7 +41,7 @@ const InventoryStatsCards: React.FC<Props> = ({ ops }) => {
                 </Typography>
               </div>
               <div className='w-11 h-11 rounded-2xl bg-[#F0EEF9] text-[#6C5CE7] flex items-center justify-center'>
-                <i className='tabler-truck-Loading text-2xl' />
+                <i className='tabler-truck text-2xl' />
               </div>
             </div>
 
