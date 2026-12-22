@@ -117,15 +117,48 @@ return user
   },
 
   /**
-   * Refrescar la sesión activa con el backend.
+   * Refrescar la sesión activa mediante el endpoint BFF (cookie HttpOnly).
    */
   async refreshSession(): Promise<AuthSession | null> {
     const session = authService.getStoredSession()
+    const isMockMode =
+      process.env.NODE_ENV !== 'production' &&
+      process.env.NEXT_PUBLIC_ENABLE_E2E_MOCKS === 'true'
+
+    if (!isMockMode && typeof window !== 'undefined') {
+      try {
+        const res = await fetch('/api/auth/refresh', {
+          method: 'POST',
+          credentials: 'same-origin'
+        })
+
+        if (res.ok) {
+          const refreshed = (await res.json()) as Omit<AuthSession, 'refreshToken'>
+          const nextSession: AuthSession = { ...refreshed, refreshToken: '' }
+
+          authService.saveSession(nextSession)
+
+          return nextSession
+        }
+
+        if (res.status === 503 && session?.expiresAt && session.expiresAt > Math.floor(Date.now() / 1000)) {
+          return session
+        }
+      } catch {
+        if (session?.expiresAt && session.expiresAt > Math.floor(Date.now() / 1000)) {
+          return session
+        }
+      }
+
+      authService.clearSession()
+
+      return null
+    }
 
     if (!session?.refreshToken) {
       authService.clearSession()
-      
-return null
+
+      return null
     }
 
     try {
@@ -138,8 +171,8 @@ return null
       const newSession = res.refreshSession
 
       authService.saveSession(newSession)
-      
-return newSession
+
+      return newSession
     } catch (err: unknown) {
       if (err instanceof GraphQLClientError && err.code === 'NETWORK_ERROR') {
         const nowEpoch = Math.floor(Date.now() / 1000)
@@ -150,8 +183,8 @@ return newSession
       }
 
       authService.clearSession()
-      
-return null
+
+      return null
     }
   },
 
@@ -174,15 +207,40 @@ return null
   },
 
   /**
-   * Persistencia local de sesión.
+   * Persistencia de sesión endurecida (TICK-097 / HIGH-FE-01):
+   * - Sincroniza cookies HttpOnly (+ Secure en producción) vía /api/auth/session.
+   * - Nunca persiste refreshToken en localStorage ni escribe document.cookie en producción.
    */
   saveSession(session: AuthSession): void {
     if (typeof window === 'undefined') return
 
-    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session))
+    const isMockMode =
+      process.env.NODE_ENV !== 'production' &&
+      process.env.NEXT_PUBLIC_ENABLE_E2E_MOCKS === 'true'
 
-    // Cookie para middleware de Next.js
-    document.cookie = `foundly_access_token=${session.accessToken}; path=/; max-age=${session.expiresIn}; SameSite=Lax`
+    const sanitizedSession: AuthSession = {
+      ...session,
+      refreshToken: isMockMode ? session.refreshToken : ''
+    }
+
+    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sanitizedSession))
+
+    if (isMockMode) {
+      const secureFlag = window.location.protocol === 'https:' ? '; Secure' : ''
+
+      document.cookie = `foundly_access_token=${session.accessToken}; path=/; max-age=${session.expiresIn}; SameSite=Lax${secureFlag}`
+    } else {
+      void fetch('/api/auth/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          accessToken: session.accessToken,
+          refreshToken: session.refreshToken || undefined,
+          expiresIn: session.expiresIn
+        })
+      }).catch(() => {})
+    }
   },
 
   getStoredSession(): AuthSession | null {
@@ -220,7 +278,16 @@ return null
 
     localStorage.removeItem(SESSION_STORAGE_KEY)
     localStorage.removeItem(USER_STORAGE_KEY)
-    document.cookie = 'foundly_access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT'
+    const secureFlag = window.location.protocol === 'https:' ? '; Secure' : ''
+
+    document.cookie = `foundly_access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax${secureFlag}`
+
+    if (process.env.NEXT_PUBLIC_ENABLE_E2E_MOCKS !== 'true') {
+      void fetch('/api/auth/session', {
+        method: 'DELETE',
+        credentials: 'same-origin'
+      }).catch(() => {})
+    }
   },
 
   /**
