@@ -1,4 +1,9 @@
 // Cliente GraphQL nativo y ligero para forge-front
+import {
+  hasRegisteredAuthHandlers,
+  notifySessionExpired,
+  requestSessionRefresh
+} from './authSessionCoordinator'
 
 const configuredEndpoint = process.env.NEXT_PUBLIC_GRAPHQL_ENDPOINT
 const isVercelPreview = process.env.VERCEL_ENV === 'preview'
@@ -27,6 +32,7 @@ export interface RequestOptions {
   tenantId?: string | null
   elevationToken?: string | null
   timeoutMs?: number
+  skipAuthRefresh?: boolean
 }
 
 export class GraphQLClientError extends Error {
@@ -41,17 +47,18 @@ export class GraphQLClientError extends Error {
   }
 }
 
-export const executeGraphQL = async <T, V = Record<string, unknown>>(
+const isAuthFailureError = (err: unknown): err is GraphQLClientError =>
+  err instanceof GraphQLClientError && (err.code === 'UNAUTHENTICATED' || err.code === 'HTTP_401')
+
+const executeGraphQLAttempt = async <T, V = Record<string, unknown>>(
   query: string,
-  variables?: V,
-  options?: RequestOptions
+  variables: V | undefined,
+  options: RequestOptions | undefined,
+  token: string | null
 ): Promise<T> => {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json'
   }
-
-  // Token Injection
-  const token = options?.token !== undefined ? options.token : getStoredAccessToken()
 
   if (token) {
     headers['Authorization'] = `Bearer ${token}`
@@ -89,10 +96,11 @@ export const executeGraphQL = async <T, V = Record<string, unknown>>(
     const json: GraphQLResponse<T> = await res.json()
 
     if (json.errors && json.errors.length > 0) {
-      const firstError = json.errors[0]
-      const code = firstError.extensions?.code as string | undefined
+      const unauthError = json.errors.find(error => error.extensions?.code === 'UNAUTHENTICATED')
+      const targetError = unauthError ?? json.errors[0]
+      const code = targetError.extensions?.code as string | undefined
 
-      throw new GraphQLClientError(firstError.message, code, firstError.extensions)
+      throw new GraphQLClientError(targetError.message, code, targetError.extensions)
     }
 
     if (!json.data) {
@@ -117,6 +125,49 @@ export const executeGraphQL = async <T, V = Record<string, unknown>>(
     throw new GraphQLClientError(`No fue posible conectar con el servidor: ${message}`, 'NETWORK_ERROR')
   } finally {
     clearTimeout(timer)
+  }
+}
+
+export const executeGraphQL = async <T, V = Record<string, unknown>>(
+  query: string,
+  variables?: V,
+  options?: RequestOptions
+): Promise<T> => {
+  const initialToken = options?.token !== undefined ? options.token : getStoredAccessToken()
+
+  const canRefresh =
+    options?.skipAuthRefresh !== true &&
+    options?.token !== null &&
+    Boolean(initialToken) &&
+    hasRegisteredAuthHandlers()
+
+  try {
+    return await executeGraphQLAttempt<T, V>(query, variables, options, initialToken)
+  } catch (err: unknown) {
+    if (!canRefresh || !isAuthFailureError(err)) {
+      throw err
+    }
+
+    const outcome = await requestSessionRefresh()
+
+    if (outcome.status === 'refreshed' && outcome.session.accessToken) {
+      try {
+        return await executeGraphQLAttempt<T, V>(query, variables, options, outcome.session.accessToken)
+      } catch (retryErr: unknown) {
+        if (isAuthFailureError(retryErr)) {
+          notifySessionExpired()
+        }
+
+        throw retryErr
+      }
+    }
+
+    if (outcome.status === 'transient_error') {
+      throw new GraphQLClientError(outcome.message, outcome.code)
+    }
+
+    notifySessionExpired()
+    throw err
   }
 }
 
