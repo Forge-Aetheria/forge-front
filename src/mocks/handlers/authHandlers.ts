@@ -68,13 +68,22 @@ export const authHandlers = [
     })
   }),
 
-  gql.mutation('RefreshSession', () => {
+  gql.mutation('RefreshSession', ({ variables }) => {
+    const { input } = (variables || {}) as { input?: { refreshToken?: string } }
+
+    if (input?.refreshToken === 'revoked-refresh-token') {
+      return HttpResponse.json({
+        errors: [{ message: 'Sesión revocada', extensions: { code: 'UNAUTHENTICATED' } }]
+      })
+    }
+
     return HttpResponse.json({
       data: {
         refreshSession: {
           accessToken: 'mock-refreshed-access-token-jwt',
           refreshToken: 'mock-refreshed-refresh-token-jwt',
           expiresIn: 3600,
+          expiresAt: Math.floor(Date.now() / 1000) + 3600,
           tokenType: 'Bearer'
         }
       }

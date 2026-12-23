@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test'
 
+import { loginAsAdmin } from './helpers/auth'
+
 test.describe('Autenticación y Sesión E2E', () => {
   test('Flujo de Login con credenciales válidas redirige a dashboard', async ({ page }) => {
     await page.goto('/login')
@@ -55,5 +57,191 @@ test.describe('Autenticación y Sesión E2E', () => {
     expect(res.headers()['x-content-type-options']).toBe('nosniff')
     expect(res.headers()['referrer-policy']).toBe('strict-origin-when-cross-origin')
     expect(res.headers()['content-security-policy']).toContain("frame-ancestors 'none'")
+  })
+})
+
+test.describe('Renovación reactiva de sesión (TICK-099)', () => {
+  test.use({ serviceWorkers: 'block' })
+
+  test('Token expirado en sesión activa rota transparentemente sin perder pantalla (TICK-099)', async ({ page }) => {
+    await loginAsAdmin(page)
+
+    let refreshCount = 0
+    let replayedWithRotatedToken = false
+
+    await page.route('**/graphql', async route => {
+      const req = route.request()
+      const postData = req.postData() || ''
+      const authHeader = req.headers()['authorization'] || ''
+
+      if (postData.includes('RefreshSession')) {
+        refreshCount += 1
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            data: {
+              refreshSession: {
+                accessToken: 'mock-refreshed-access-token-jwt',
+                refreshToken: 'mock-refreshed-refresh-token-jwt',
+                expiresIn: 3600,
+                expiresAt: Math.floor(Date.now() / 1000) + 3600,
+                tokenType: 'Bearer'
+              }
+            }
+          })
+        })
+
+        return
+      }
+
+      if (authHeader === 'Bearer mock-access-token-jwt-test') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            errors: [{ message: 'Token expirado', extensions: { code: 'UNAUTHENTICATED' } }]
+          })
+        })
+
+        return
+      }
+
+      if (authHeader === 'Bearer mock-refreshed-access-token-jwt') {
+        replayedWithRotatedToken = true
+
+        if (postData.includes('myPermissions')) {
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ data: { myPermissions: [] } })
+          })
+
+          return
+        }
+
+        if (postData.includes('tenantLicense')) {
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ data: { tenantLicense: { activeModules: [] } } })
+          })
+
+          return
+        }
+
+        if (postData.includes('myTenantOnboardingStatus')) {
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              data: {
+                myTenantOnboardingStatus: {
+                  isCompleted: true,
+                  completedAt: '2026-01-01T00:00:00.000Z',
+                  onboardingCompleted: true,
+                  onboardingCompletedAt: '2026-01-01T00:00:00.000Z'
+                }
+              }
+            })
+          })
+
+          return
+        }
+
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            data: {
+              me: {
+                id: 'usr-admin-001',
+                email: 'admin@forge.test',
+                name: 'Admin Forge',
+                role: 'ADMIN',
+                roles: ['ADMIN'],
+                tenantId: 'ten-001',
+                tenantName: 'Forge Demo',
+                tenantSlug: 'forge-demo'
+              }
+            }
+          })
+        })
+
+        return
+      }
+
+      await route.continue()
+    })
+
+    await page.goto('/home')
+    await page.waitForLoadState('networkidle')
+
+    await expect(page).toHaveURL(/\/home/)
+    expect(refreshCount).toBe(1)
+    expect(replayedWithRotatedToken).toBe(true)
+
+    const storedAccessToken = await page.evaluate(() => {
+      const raw = localStorage.getItem('foundly_auth_session')
+
+      return raw ? JSON.parse(raw).accessToken : null
+    })
+
+    expect(storedAccessToken).toBe('mock-refreshed-access-token-jwt')
+  })
+
+  test('Refresh token revocado limpia sesión y redirige a /login?redirectTo (TICK-099)', async ({ page }) => {
+    await loginAsAdmin(page)
+
+    await page.evaluate(() => {
+      const raw = localStorage.getItem('foundly_auth_session')
+
+      if (raw) {
+        const parsed = JSON.parse(raw)
+
+        parsed.refreshToken = 'revoked-refresh-token'
+        localStorage.setItem('foundly_auth_session', JSON.stringify(parsed))
+      }
+    })
+
+    await page.route('**/graphql', async route => {
+      const req = route.request()
+      const postData = req.postData() || ''
+      const authHeader = req.headers()['authorization'] || ''
+
+      if (postData.includes('RefreshSession')) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            errors: [{ message: 'Sesión revocada', extensions: { code: 'UNAUTHENTICATED' } }]
+          })
+        })
+
+        return
+      }
+
+      if (authHeader.startsWith('Bearer ')) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            errors: [{ message: 'Token expirado', extensions: { code: 'UNAUTHENTICATED' } }]
+          })
+        })
+
+        return
+      }
+
+      await route.continue()
+    })
+
+    await page.goto('/contacts', { waitUntil: 'domcontentloaded' }).catch(() => {})
+
+    await expect(page).toHaveURL(/\/login\?redirectTo=%2Fcontacts/, { timeout: 15000 })
+
+    const storedSession = await page.evaluate(() => localStorage.getItem('foundly_auth_session'))
+
+    expect(storedSession).toBeNull()
   })
 })

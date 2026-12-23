@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation'
 import type { AuthState, IniciarSesionInput } from '@/types/authTypes'
 import { authService } from '@/services/authService'
 import { settingsService } from '@/services/settingsService'
+import { subscribeSessionExpired } from '@/libs/authSessionCoordinator'
 
 interface AuthContextType extends AuthState {
   permissions: string[]
@@ -140,6 +141,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => {
       isMounted = false
     }
+  }, [])
+
+  // Resetear estado de React ante expiración irrecuperable emitida por graphqlClient (TICK-099)
+  useEffect(() => {
+    return subscribeSessionExpired(() => {
+      setPermissions([])
+      setActiveModules([])
+      setState({
+        user: null,
+        session: null,
+        isLoading: false,
+        isAuthenticated: false
+      })
+    })
   }, [])
 
   const signIn = async (input: IniciarSesionInput) => {
