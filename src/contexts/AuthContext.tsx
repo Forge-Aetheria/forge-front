@@ -16,7 +16,7 @@ import {
   subscribeSessionExpired,
   subscribeSessionRefreshed
 } from '@/libs/authSessionCoordinator'
-import { subscribeAuthBroadcast } from '@/libs/authBroadcast'
+import { broadcastSessionRefreshed, subscribeAuthBroadcast } from '@/libs/authBroadcast'
 import {
   createSessionLifecycleController,
   resolveInitialSession,
@@ -78,13 +78,31 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const initializeAuth = async () => {
       try {
-        const resolved = await resolveInitialSession({
-          getStoredSession: () => authService.getStoredSession(),
-          getStoredUser: () => authService.getStoredUser(),
-          refreshSession: () => authService.refreshSession()
-        })
+        const storedSession = authService.getStoredSession()
+        const cookieSession = await authService.readCookieSession()
+        const isMockMode = process.env.NODE_ENV !== 'production' && process.env.NEXT_PUBLIC_ENABLE_E2E_MOCKS === 'true'
 
-        if (!resolved.authenticated || !resolved.session) {
+        if (!isMounted) return
+
+        if (cookieSession) {
+          await authService.saveSession(cookieSession, { skipCookieSync: true })
+
+          if (storedSession?.accessToken !== cookieSession.accessToken) {
+            broadcastSessionRefreshed(cookieSession)
+          }
+        }
+
+        const mockSession = !cookieSession && isMockMode && window.location.pathname !== '/login'
+          ? await resolveInitialSession({
+              getStoredSession: () => authService.getStoredSession(),
+              getStoredUser: () => authService.getStoredUser(),
+              refreshSession: () => authService.refreshSession()
+            })
+          : null
+
+        const session = cookieSession ?? mockSession?.session
+
+        if (!session) {
           if (isMounted) {
             setState({
               user: null,
@@ -99,8 +117,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
         if (isMounted) {
           setState({
-            user: resolved.user,
-            session: resolved.session,
+            user: storedSession?.accessToken === session.accessToken
+              ? authService.getStoredUser()
+              : mockSession?.user ?? null,
+            session,
             isLoading: false,
             isAuthenticated: true
           })

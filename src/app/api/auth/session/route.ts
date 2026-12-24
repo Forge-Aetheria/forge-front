@@ -1,14 +1,32 @@
 import { NextResponse, type NextRequest } from 'next/server'
 
-const ACCESS_COOKIE = 'foundly_access_token'
-const REFRESH_COOKIE = 'foundly_refresh_token'
-const IS_PROD = process.env.NODE_ENV === 'production'
+import {
+  ACCESS_COOKIE,
+  AUTH_NO_STORE,
+  REFRESH_COOKIE,
+  SESSION_INDICATOR_COOKIE,
+  clearAuthCookies,
+  readAccessSession,
+  setAuthCookies,
+  setSessionIndicator
+} from '@/libs/authCookies'
 
-/**
- * BFF session cookie endpoint (TICK-097 / HIGH-FE-01).
- * Sets HttpOnly + SameSite=Lax (+ Secure in production) auth cookies so tokens
- * are not exposed to client-side JavaScript via document.cookie.
- */
+export async function GET(request: NextRequest) {
+  const session = readAccessSession(request.cookies.get(ACCESS_COOKIE)?.value)
+
+  if (!session) {
+    return NextResponse.json({ error: 'No active session' }, { status: 401, headers: AUTH_NO_STORE })
+  }
+
+  const response = NextResponse.json(session, { headers: AUTH_NO_STORE })
+
+  if (!request.cookies.has(SESSION_INDICATOR_COOKIE) && request.cookies.has(REFRESH_COOKIE)) {
+    setSessionIndicator(response)
+  }
+
+  return response
+}
+
 export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as {
@@ -17,8 +35,8 @@ export async function POST(request: NextRequest) {
       expiresIn?: unknown
     }
 
-    if (typeof body.accessToken !== 'string' || body.accessToken.trim().length === 0) {
-      return NextResponse.json({ error: 'Invalid accessToken' }, { status: 400 })
+    if (typeof body.accessToken !== 'string' || !body.accessToken.trim()) {
+      return NextResponse.json({ error: 'Invalid accessToken' }, { status: 400, headers: AUTH_NO_STORE })
     }
 
     const maxAge =
@@ -26,50 +44,21 @@ export async function POST(request: NextRequest) {
         ? Math.floor(body.expiresIn)
         : 3600
 
-    const response = NextResponse.json({ ok: true })
+    const response = NextResponse.json({ ok: true }, { headers: AUTH_NO_STORE })
+    const refreshToken = typeof body.refreshToken === 'string' ? body.refreshToken.trim() : undefined
 
-    response.cookies.set(ACCESS_COOKIE, body.accessToken, {
-      httpOnly: true,
-      secure: IS_PROD,
-      sameSite: 'lax',
-      path: '/',
-      maxAge
-    })
-
-    if (typeof body.refreshToken === 'string' && body.refreshToken.trim().length > 0) {
-      response.cookies.set(REFRESH_COOKIE, body.refreshToken, {
-        httpOnly: true,
-        secure: IS_PROD,
-        sameSite: 'lax',
-        path: '/api/auth',
-        maxAge: 60 * 60 * 24 * 30
-      })
-    }
+    setAuthCookies(response, body.accessToken, maxAge, refreshToken)
 
     return response
   } catch {
-    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
+    return NextResponse.json({ error: 'Invalid request body' }, { status: 400, headers: AUTH_NO_STORE })
   }
 }
 
 export async function DELETE() {
-  const response = NextResponse.json({ ok: true })
+  const response = NextResponse.json({ ok: true }, { headers: AUTH_NO_STORE })
 
-  response.cookies.set(ACCESS_COOKIE, '', {
-    httpOnly: true,
-    secure: IS_PROD,
-    sameSite: 'lax',
-    path: '/',
-    maxAge: 0
-  })
-
-  response.cookies.set(REFRESH_COOKIE, '', {
-    httpOnly: true,
-    secure: IS_PROD,
-    sameSite: 'lax',
-    path: '/api/auth',
-    maxAge: 0
-  })
+  clearAuthCookies(response)
 
   return response
 }
