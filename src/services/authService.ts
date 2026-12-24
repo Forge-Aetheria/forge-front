@@ -8,6 +8,13 @@ import {
   type RefreshOutcome
 } from '@/libs/authSessionCoordinator'
 import {
+  broadcastSessionRefreshed,
+  broadcastSessionSignedOut,
+  CrossTabRefreshLockError,
+  withCrossTabRefreshLock
+} from '@/libs/authBroadcast'
+import { isWithinRefreshWindow } from '@/libs/authSessionLifecycle'
+import {
   SIGN_IN_MUTATION,
   ME_QUERY,
   REFRESH_SESSION_MUTATION,
@@ -29,6 +36,25 @@ import type {
 
 const SESSION_STORAGE_KEY = 'foundly_auth_session'
 const USER_STORAGE_KEY = 'foundly_auth_user'
+const REFRESH_REQUEST_TIMEOUT_MS = 10_000
+
+const SESSION_CHANGED_DURING_REFRESH: RefreshOutcome = {
+  status: 'transient_error',
+  code: 'SESSION_CHANGED',
+  message: 'La sesión cambió durante la renovación.'
+}
+
+function clearSessionCookies(): Promise<void> {
+  if (typeof window === 'undefined' || process.env.NEXT_PUBLIC_ENABLE_E2E_MOCKS === 'true') {
+    return Promise.resolve()
+  }
+
+  return fetch('/api/auth/session', {
+    method: 'DELETE',
+    credentials: 'same-origin',
+    signal: AbortSignal.timeout(REFRESH_REQUEST_TIMEOUT_MS)
+  }).then(() => {}, () => {})
+}
 
 export const authService = {
   /**
@@ -124,85 +150,124 @@ return user
   },
 
   /**
-   * Ejecuta la rotación de sesión y retorna un resultado tipado (TICK-099)
-   * distinguiendo expiración irrecuperable (`401`) de fallos transitorios (`503`/red).
+   * Ejecuta la rotación de sesión y retorna un resultado tipado (TICK-099 / TICK-100)
+   * distinguiendo expiración irrecuperable (`401`) de fallos transitorios (`503`/red)
+   * y serializando refreshes entre pestañas para evitar revocación por reutilización.
    */
   async refreshSessionWithOutcome(): Promise<RefreshOutcome> {
-    const session = authService.getStoredSession()
+    const initialSession = authService.getStoredSession()
 
-    const isMockMode =
-      process.env.NODE_ENV !== 'production' &&
-      process.env.NEXT_PUBLIC_ENABLE_E2E_MOCKS === 'true'
+    return withCrossTabRefreshLock<RefreshOutcome>(async () => {
+      const session = authService.getStoredSession()
 
-    if (!isMockMode && typeof window !== 'undefined') {
-      try {
-        const res = await fetch('/api/auth/refresh', {
-          method: 'POST',
-          credentials: 'same-origin'
-        })
+      if (!session || !initialSession) {
+        return SESSION_CHANGED_DURING_REFRESH
+      }
 
-        if (res.ok) {
-          const refreshed = (await res.json()) as Omit<AuthSession, 'refreshToken'>
-          const nextSession: AuthSession = { ...refreshed, refreshToken: '' }
+      if (
+        (session.accessToken !== initialSession.accessToken || session.expiresAt > initialSession.expiresAt) &&
+        !isWithinRefreshWindow(session.expiresAt, Date.now())
+      ) {
+        return { status: 'refreshed', session }
+      }
 
-          authService.saveSession(nextSession, { skipCookieSync: true })
+      const isMockMode =
+        process.env.NODE_ENV !== 'production' &&
+        process.env.NEXT_PUBLIC_ENABLE_E2E_MOCKS === 'true'
 
-          return { status: 'refreshed', session: nextSession }
-        }
+      if (!isMockMode && typeof window !== 'undefined') {
+        try {
+          const res = await fetch('/api/auth/refresh', {
+            method: 'POST',
+            credentials: 'same-origin',
+            signal: AbortSignal.timeout(REFRESH_REQUEST_TIMEOUT_MS)
+          })
 
-        if (res.status === 503 || res.status >= 500) {
+          if (res.ok) {
+            const refreshed = (await res.json()) as Omit<AuthSession, 'refreshToken'>
+            const nextSession: AuthSession = { ...refreshed, refreshToken: '' }
+
+            if (authService.getStoredSession()?.accessToken !== session.accessToken) {
+              return SESSION_CHANGED_DURING_REFRESH
+            }
+
+            authService.saveSession(nextSession, { skipCookieSync: true })
+            broadcastSessionRefreshed({
+              expiresAt: nextSession.expiresAt,
+              expiresIn: nextSession.expiresIn
+            })
+
+            return { status: 'refreshed', session: nextSession }
+          }
+
+          if (res.status === 503 || res.status >= 500) {
+            return {
+              status: 'transient_error',
+              message: 'El servicio de autenticación no está disponible temporalmente.',
+              code: `HTTP_${res.status}`
+            }
+          }
+
+          return { status: 'unauthenticated' }
+        } catch (err: unknown) {
+          const message =
+            err instanceof Error && err.message
+              ? err.message
+              : 'No fue posible renovar la sesión por un error de red.'
+
           return {
             status: 'transient_error',
-            message: 'El servicio de autenticación no está disponible temporalmente.',
-            code: `HTTP_${res.status}`
+            message,
+            code: 'NETWORK_ERROR'
+          }
+        }
+      }
+
+      if (!session.refreshToken) {
+        return { status: 'unauthenticated' }
+      }
+
+      try {
+        const res = await executeGraphQL<{ refreshSession: AuthSession }, { input: RefrescarSesionInput }>(
+          REFRESH_SESSION_MUTATION,
+          { input: { refreshToken: session.refreshToken } },
+          { token: null, skipAuthRefresh: true }
+        )
+
+        const newSession = res.refreshSession
+
+        if (authService.getStoredSession()?.accessToken !== session.accessToken) {
+          return SESSION_CHANGED_DURING_REFRESH
+        }
+
+        authService.saveSession(newSession)
+        broadcastSessionRefreshed({
+          expiresAt: newSession.expiresAt,
+          expiresIn: newSession.expiresIn
+        })
+
+        return { status: 'refreshed', session: newSession }
+      } catch (err: unknown) {
+        if (
+          err instanceof GraphQLClientError &&
+          (err.code === 'NETWORK_ERROR' || err.code === 'TIMEOUT_ERROR' || err.code === 'HTTP_503')
+        ) {
+          return {
+            status: 'transient_error',
+            message: err.message,
+            code: err.code
           }
         }
 
         return { status: 'unauthenticated' }
-      } catch (err: unknown) {
-        const message =
-          err instanceof Error && err.message
-            ? err.message
-            : 'No fue posible renovar la sesión por un error de red.'
-
-        return {
-          status: 'transient_error',
-          message,
-          code: 'NETWORK_ERROR'
-        }
       }
-    }
-
-    if (!session?.refreshToken) {
-      return { status: 'unauthenticated' }
-    }
-
-    try {
-      const res = await executeGraphQL<{ refreshSession: AuthSession }, { input: RefrescarSesionInput }>(
-        REFRESH_SESSION_MUTATION,
-        { input: { refreshToken: session.refreshToken } },
-        { token: null, skipAuthRefresh: true }
-      )
-
-      const newSession = res.refreshSession
-
-      authService.saveSession(newSession)
-
-      return { status: 'refreshed', session: newSession }
-    } catch (err: unknown) {
-      if (
-        err instanceof GraphQLClientError &&
-        (err.code === 'NETWORK_ERROR' || err.code === 'TIMEOUT_ERROR' || err.code === 'HTTP_503')
-      ) {
-        return {
-          status: 'transient_error',
-          message: err.message,
-          code: err.code
-        }
+    }).catch((error: unknown): RefreshOutcome => {
+      if (!(error instanceof CrossTabRefreshLockError)) {
+        throw error
       }
 
-      return { status: 'unauthenticated' }
-    }
+      return { status: 'transient_error', code: 'REFRESH_LOCK_UNAVAILABLE', message: error.message }
+    })
   },
 
   /**
@@ -233,16 +298,33 @@ return user
    * Cierre de sesión en backend y limpieza local.
    */
   async signOut(scope: SignOutScope = 'LOCAL' as SignOutScope): Promise<boolean> {
+    const clearAndNotify = async () => {
+      await clearSessionCookies()
+      authService.clearSession({ skipCookieSync: true })
+      broadcastSessionSignedOut('sign_out')
+    }
+
     try {
-      await executeGraphQL<{ signOut: boolean }, { scope: SignOutScope }>(
-        SIGN_OUT_MUTATION,
-        { scope },
-        { skipAuthRefresh: true }
-      )
-    } catch {
-      // Ignorar errores al cerrar sesión si el token ya expiró
-    } finally {
-      authService.clearSession()
+      // Wait for any rotation to finish before deleting its cookies and notifying other tabs.
+      await withCrossTabRefreshLock(async () => {
+        try {
+          await executeGraphQL<{ signOut: boolean }, { scope: SignOutScope }>(
+            SIGN_OUT_MUTATION,
+            { scope },
+            { skipAuthRefresh: true }
+          )
+        } catch {
+          // The local session still has to be cleared if GraphQL cannot sign out.
+        } finally {
+          await clearAndNotify()
+        }
+      }, { waitForLeaseExpiration: true })
+    } catch (error) {
+      if (!(error instanceof CrossTabRefreshLockError)) {
+        throw error
+      }
+
+      await clearAndNotify()
     }
 
     return true
@@ -315,7 +397,7 @@ return user
     }
   },
 
-  clearSession(): void {
+  clearSession(options?: { skipCookieSync?: boolean }): void {
     if (typeof window === 'undefined') return
 
     localStorage.removeItem(SESSION_STORAGE_KEY)
@@ -324,11 +406,8 @@ return user
 
     document.cookie = `foundly_access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax${secureFlag}`
 
-    if (process.env.NEXT_PUBLIC_ENABLE_E2E_MOCKS !== 'true') {
-      void fetch('/api/auth/session', {
-        method: 'DELETE',
-        credentials: 'same-origin'
-      }).catch(() => {})
+    if (!options?.skipCookieSync) {
+      void clearSessionCookies()
     }
   },
 

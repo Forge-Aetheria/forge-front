@@ -245,3 +245,130 @@ test.describe('Renovación reactiva de sesión (TICK-099)', () => {
     expect(storedSession).toBeNull()
   })
 })
+
+test.describe('Sincronización cross-tab de sesión (TICK-100)', () => {
+  test.use({ serviceWorkers: 'block' })
+
+  test('AUTH-16: Logout en Tab 1 transiciona limpiamente Tab 2 a /login sin llamadas a refresh (TICK-100)', async ({
+    page,
+    context
+  }) => {
+    let refreshCalls = 0
+
+    await context.route('**/api/auth/refresh', async route => {
+      refreshCalls += 1
+      await route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'Unauthorized' }) })
+    })
+
+    await context.route('**/graphql', async route => {
+      const postData = route.request().postData() || ''
+
+      if (postData.includes('RefreshSession')) {
+        refreshCalls += 1
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ errors: [{ message: 'No refresh expected', extensions: { code: 'UNAUTHENTICATED' } }] })
+        })
+
+        return
+      }
+
+      if (postData.includes('SignOut') || postData.includes('signOut')) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: { signOut: true } })
+        })
+
+        return
+      }
+
+      if (postData.includes('myPermissions')) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: { myPermissions: [] } })
+        })
+
+        return
+      }
+
+      if (postData.includes('tenantLicense')) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: { tenantLicense: { activeModules: [] } } })
+        })
+
+        return
+      }
+
+      if (postData.includes('myTenantOnboardingStatus')) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            data: {
+              myTenantOnboardingStatus: {
+                isCompleted: true,
+                completedAt: '2026-01-01T00:00:00.000Z',
+                onboardingCompleted: true,
+                onboardingCompletedAt: '2026-01-01T00:00:00.000Z'
+              }
+            }
+          })
+        })
+
+        return
+      }
+
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          data: {
+            me: {
+              id: 'usr-admin-test',
+              email: 'admin@forge.test',
+              name: 'Admin Tester',
+              role: 'ADMIN',
+              roles: ['ADMIN'],
+              tenantId: 'ten-e2e-test',
+              tenantName: 'Empresa Test E2E C.A.',
+              tenantSlug: 'forge-demo'
+            }
+          }
+        })
+      })
+    })
+
+    await loginAsAdmin(page)
+    await page.goto('/home')
+    await page.waitForLoadState('networkidle')
+    await expect(page).toHaveURL(/\/home/)
+
+    // Abrir Tab 2 compartiendo el mismo BrowserContext (storage + BroadcastChannel)
+    const secondPage = await context.newPage()
+
+    await secondPage.goto('/home')
+    await secondPage.waitForLoadState('networkidle')
+    await expect(secondPage).toHaveURL(/\/home/)
+
+    // Abrir menú de usuario en Tab 1 y cerrar sesión
+    await page.locator('.MuiAvatar-root').first().click()
+    await page.getByRole('button', { name: /Cerrar Sesión/i }).click()
+
+    await expect(page).toHaveURL(/\/login/, { timeout: 15000 })
+    await expect(secondPage.getByPlaceholder('tu-email@empresa.com')).toBeVisible({ timeout: 15000 })
+    await expect(secondPage).toHaveURL('/login', { timeout: 15000 })
+
+    expect(refreshCalls).toBe(0)
+
+    const storedSessionTab2 = await secondPage.evaluate(() => localStorage.getItem('foundly_auth_session'))
+
+    expect(storedSessionTab2).toBeNull()
+
+    await secondPage.close()
+  })
+})

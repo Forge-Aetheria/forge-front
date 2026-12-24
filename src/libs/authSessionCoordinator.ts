@@ -1,5 +1,6 @@
 import type { AuthSession } from '../types/authTypes'
 import { sanitizeRedirectPath } from '../utils/redirect'
+import { broadcastSessionSignedOut } from './authBroadcast'
 
 export type RefreshOutcome =
   | { status: 'refreshed'; session: AuthSession }
@@ -13,6 +14,7 @@ export interface AuthCoordinatorHandlers {
 }
 
 export type SessionExpiredListener = () => void
+export type SessionRefreshedListener = (session: AuthSession) => void
 
 export const PUBLIC_AUTH_PATHS = [
   '/login',
@@ -29,6 +31,7 @@ let inFlightRefresh: Promise<RefreshOutcome> | null = null
 let isHandlingExpiration = false
 let expirationCooldownTimer: ReturnType<typeof setTimeout> | null = null
 const sessionExpiredListeners = new Set<SessionExpiredListener>()
+const sessionRefreshedListeners = new Set<SessionRefreshedListener>()
 
 export function isPublicAuthPath(pathname: string): boolean {
   return PUBLIC_AUTH_PATHS.some(path => pathname === path || pathname.startsWith(`${path}/`))
@@ -60,6 +63,14 @@ export function subscribeSessionExpired(listener: SessionExpiredListener): () =>
   }
 }
 
+export function subscribeSessionRefreshed(listener: SessionRefreshedListener): () => void {
+  sessionRefreshedListeners.add(listener)
+
+  return () => {
+    sessionRefreshedListeners.delete(listener)
+  }
+}
+
 export function resetSessionExpirationGuard(): void {
   isHandlingExpiration = false
 
@@ -87,6 +98,19 @@ export function requestSessionRefresh(): Promise<RefreshOutcome> {
 
   const promise = Promise.resolve()
     .then(() => refreshFn())
+    .then(outcome => {
+      if (outcome.status === 'refreshed') {
+        for (const listener of sessionRefreshedListeners) {
+          try {
+            listener(outcome.session)
+          } catch {
+            // Aislar errores por listener
+          }
+        }
+      }
+
+      return outcome
+    })
     .catch((err: unknown): RefreshOutcome => {
       const message =
         err instanceof Error && err.message
@@ -144,6 +168,12 @@ export function notifySessionExpired(): void {
     // No interrumpir limpieza de listeners ni redirección si clearSession falla
   }
 
+  try {
+    broadcastSessionSignedOut('session_expired')
+  } catch {
+    // No interrumpir notificación local si el broadcast falla
+  }
+
   for (const listener of sessionExpiredListeners) {
     try {
       listener()
@@ -176,5 +206,6 @@ export function resetAuthCoordinatorForTests(): void {
   registeredHandlers = null
   inFlightRefresh = null
   sessionExpiredListeners.clear()
+  sessionRefreshedListeners.clear()
   resetSessionExpirationGuard()
 }
