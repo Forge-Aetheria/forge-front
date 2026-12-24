@@ -1,65 +1,22 @@
-import { NextResponse } from 'next/server'
-import type { NextRequest } from 'next/server'
-import { sanitizeRedirectPath } from '@/utils/redirect'
+import { NextResponse, type NextRequest } from 'next/server'
 
-// Rutas públicas que no requieren autenticación
-const PUBLIC_PATHS = [
-  '/login',
-  '/register',
-  '/forgot-password',
-  '/verify-email',
-  '/reset-password',
-  '/api'
-]
+import { ACCESS_COOKIE, AUTH_NO_STORE, SESSION_INDICATOR_COOKIE, clearAccessCookie, readAccessSession } from '@/libs/authCookies'
+import { sanitizeAuthReturnPath, sanitizeRedirectPath } from '@/utils/redirect'
 
-// Extensiones explícitas de archivos estáticos en public/ (reemplaza pathname.includes('.'))
+const PUBLIC_PATHS = ['/login', '/register', '/forgot-password', '/verify-email', '/reset-password', '/api']
 const STATIC_ASSET_REGEX = /\.(?:png|jpe?g|gif|svg|ico|webp|woff2?|ttf|eot|css|js|map|json|txt|xml)$/i
 
-/**
- * Valida estructura JWT (3 segmentos) y expiración (`exp`) en Edge middleware
- * (TICK-097 / HIGH-FE-02). En modo E2E mock permite tokens de prueba explícitos.
- */
-function hasValidAccessToken(token: string | undefined): boolean {
-  if (!token || token.trim().length === 0) {
-    return false
-  }
+function redirectToRestore(request: NextRequest, target: string) {
+  const url = new URL('/api/auth/refresh-redirect', request.url)
 
-  if (
-    process.env.NODE_ENV !== 'production' &&
-    (process.env.NEXT_PUBLIC_ENABLE_E2E_MOCKS === 'true' || token.startsWith('fake-access-'))
-  ) {
-    return true
-  }
+  url.searchParams.set('redirectTo', sanitizeAuthReturnPath(target))
 
-  const parts = token.split('.')
-
-  if (parts.length !== 3) {
-    return false
-  }
-
-  try {
-    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/')
-    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=')
-    const payload = JSON.parse(atob(padded)) as { exp?: unknown; sub?: unknown }
-
-    if (typeof payload.sub !== 'string' || payload.sub.length === 0) {
-      return false
-    }
-
-    if (typeof payload.exp === 'number' && payload.exp <= Math.floor(Date.now() / 1000)) {
-      return false
-    }
-
-    return true
-  } catch {
-    return false
-  }
+  return NextResponse.redirect(url, { headers: AUTH_NO_STORE })
 }
 
 export function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl
+  const { pathname, search, searchParams } = request.nextUrl
 
-  // Permitir únicamente assets internos de Next y archivos estáticos con extensión permitida
   if (
     pathname.startsWith('/_next') ||
     pathname.startsWith('/images') ||
@@ -69,43 +26,56 @@ export function middleware(request: NextRequest) {
     return NextResponse.next()
   }
 
-  const rawToken = request.cookies.get('foundly_access_token')?.value
-  const isAuthenticated = hasValidAccessToken(rawToken)
-  const isPublicPath = PUBLIC_PATHS.some(path => pathname === path || pathname.startsWith(`${path}/`))
+  const rawToken = request.cookies.get(ACCESS_COOKIE)?.value
+  // Preserve the existing development-only fixture tokens.
+  const mockToken = rawToken?.trim() && !rawToken.includes('.') && process.env.NODE_ENV !== 'production' &&
+    (process.env.NEXT_PUBLIC_ENABLE_E2E_MOCKS === 'true' || rawToken.startsWith('fake-access-'))
 
-  // 1. Si no está autenticado y trata de acceder a una ruta protegida -> Redirigir a /login
-  if (!isAuthenticated && !isPublicPath) {
-    const loginUrl = new URL('/login', request.url)
+  const isAuthenticated = Boolean(mockToken || readAccessSession(rawToken))
+  const sessionActive = request.cookies.get(SESSION_INDICATOR_COOKIE)?.value === '1'
 
-    if (pathname !== '/') {
-      const safeTarget = sanitizeRedirectPath(pathname, '')
+  if (pathname === '/login') {
+    const target = sanitizeAuthReturnPath(searchParams.get('redirectTo'))
 
-      if (safeTarget) {
-        loginUrl.searchParams.set('redirectTo', safeTarget)
-      }
+    if (isAuthenticated) {
+      return NextResponse.redirect(new URL(target, request.url), { headers: AUTH_NO_STORE })
     }
 
-    const response = NextResponse.redirect(loginUrl)
-
-    // Limpiar cookie corrupta o expirada
-    if (rawToken) {
-      response.cookies.set('foundly_access_token', '', { path: '/', maxAge: 0 })
+    if (sessionActive && !searchParams.has('reason') && searchParams.get('sessionExpired') !== '1') {
+      return redirectToRestore(request, target)
     }
 
-    return response
+    return NextResponse.next()
   }
 
-  // 2. Si ya está autenticado y visita /login -> Redirigir a /home
-  if (isAuthenticated && pathname === '/login') {
-    return NextResponse.redirect(new URL('/home', request.url))
+  if (PUBLIC_PATHS.some(path => pathname === path || pathname.startsWith(`${path}/`))) {
+    return NextResponse.next()
   }
 
-  // 3. Si visita la raíz '/', redirigir según estado de autenticación (307 temporal)
-  if (pathname === '/') {
-    return NextResponse.redirect(new URL(isAuthenticated ? '/home' : '/login', request.url))
+  if (isAuthenticated) {
+    return pathname === '/'
+      ? NextResponse.redirect(new URL('/home', request.url), { headers: AUTH_NO_STORE })
+      : NextResponse.next()
   }
 
-  return NextResponse.next()
+  if (sessionActive) {
+    return redirectToRestore(request, pathname === '/' ? '/home' : pathname + search)
+  }
+
+  const login = new URL('/login', request.url)
+  const target = sanitizeRedirectPath(pathname + search, '')
+
+  if (pathname !== '/' && target) {
+    login.searchParams.set('redirectTo', target)
+  }
+
+  const response = NextResponse.redirect(login, { headers: AUTH_NO_STORE })
+
+  if (rawToken) {
+    clearAccessCookie(response)
+  }
+
+  return response
 }
 
 export const config = {

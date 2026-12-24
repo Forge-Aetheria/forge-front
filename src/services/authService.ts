@@ -73,7 +73,7 @@ export const authService = {
 
       // 2. Guardar sesión real inmediatamente
       resetSessionExpirationGuard()
-      authService.saveSession(session)
+      await authService.saveSession(session)
 
       // 3. Obtener el perfil y datos del tenant
       let user: AuthenticatedUser
@@ -191,7 +191,7 @@ return user
               return SESSION_CHANGED_DURING_REFRESH
             }
 
-            authService.saveSession(nextSession, { skipCookieSync: true })
+            await authService.saveSession(nextSession, { skipCookieSync: true })
             broadcastSessionRefreshed({
               expiresAt: nextSession.expiresAt,
               expiresIn: nextSession.expiresIn
@@ -240,7 +240,7 @@ return user
           return SESSION_CHANGED_DURING_REFRESH
         }
 
-        authService.saveSession(newSession)
+        await authService.saveSession(newSession)
         broadcastSessionRefreshed({
           expiresAt: newSession.expiresAt,
           expiresIn: newSession.expiresIn
@@ -335,7 +335,7 @@ return user
    * - Sincroniza cookies HttpOnly (+ Secure en producción) vía /api/auth/session.
    * - Nunca persiste refreshToken en localStorage ni escribe document.cookie en producción.
    */
-  saveSession(session: AuthSession, options?: { skipCookieSync?: boolean }): void {
+  async saveSession(session: AuthSession, options?: { skipCookieSync?: boolean }): Promise<void> {
     if (typeof window === 'undefined') return
 
     const isMockMode =
@@ -349,12 +349,14 @@ return user
 
     localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sanitizedSession))
 
+    if (options?.skipCookieSync) return
+
     if (isMockMode) {
       const secureFlag = window.location.protocol === 'https:' ? '; Secure' : ''
 
       document.cookie = `foundly_access_token=${session.accessToken}; path=/; max-age=${session.expiresIn}; SameSite=Lax${secureFlag}`
-    } else if (!options?.skipCookieSync) {
-      void fetch('/api/auth/session', {
+    } else {
+      await fetch('/api/auth/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
@@ -364,6 +366,24 @@ return user
           expiresIn: session.expiresIn
         })
       }).catch(() => {})
+    }
+  },
+
+  async readCookieSession(): Promise<AuthSession | null> {
+    try {
+      const response = await fetch('/api/auth/session', {
+        cache: 'no-store',
+        credentials: 'same-origin',
+        signal: AbortSignal.timeout(REFRESH_REQUEST_TIMEOUT_MS)
+      })
+
+      if (!response.ok) return null
+
+      const accessSession = (await response.json()) as Omit<AuthSession, 'refreshToken'>
+
+      return { ...accessSession, refreshToken: '' }
+    } catch {
+      return null
     }
   },
 
@@ -520,7 +540,7 @@ return user
       if (res?.verifyEmail) {
         const session = res.verifyEmail
 
-        authService.saveSession(session)
+        await authService.saveSession(session)
 
         let user: AuthenticatedUser | null = null
 

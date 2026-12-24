@@ -34,3 +34,22 @@ export function sanitizeRedirectPath(
     return fallback
   }
 }
+
+/** Return from authentication to a page, without re-entering the login or API flow. */
+export function sanitizeAuthReturnPath(raw: string | null | undefined): string {
+  const target = sanitizeRedirectPath(raw)
+
+  try {
+    const pathname = decodeURIComponent(new URL(target, 'http://localhost').pathname).replace(/\\/g, '/')
+
+    const normalized = new URL(pathname, 'http://localhost').pathname
+
+    if (pathname.startsWith('//') || normalized === '/' || /^\/(?:api|login)(?:\/|$)/i.test(normalized)) {
+      return '/home'
+    }
+
+    return target
+  } catch {
+    return '/home'
+  }
+}
