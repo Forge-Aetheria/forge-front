@@ -12,15 +12,15 @@ import CircularProgress from '@mui/material/CircularProgress'
 import { useAuth } from '@/contexts/AuthContext'
 
 export const AuthGuard = ({ children }: { children: ReactNode }) => {
-  const { isAuthenticated, isLoading } = useAuth()
+  const { isAuthenticated, isLoading, signedOutInAnotherTab } = useAuth()
   const router = useRouter()
   const pathname = usePathname()
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
+    if (!isLoading && !isAuthenticated && !signedOutInAnotherTab) {
       router.push(`/login?redirectTo=${encodeURIComponent(pathname)}`)
     }
-  }, [isLoading, isAuthenticated, router, pathname])
+  }, [isLoading, isAuthenticated, signedOutInAnotherTab, router, pathname])
 
   if (isLoading) {
     return (

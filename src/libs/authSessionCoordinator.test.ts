@@ -10,8 +10,10 @@ import {
   resetAuthCoordinatorForTests,
   resetSessionExpirationGuard,
   subscribeSessionExpired,
+  subscribeSessionRefreshed,
   type RefreshOutcome
 } from './authSessionCoordinator'
+import { AUTH_BROADCAST_CHANNEL_NAME, resetAuthBroadcastForTests } from './authBroadcast'
 import type { AuthSession } from '../types/authTypes'
 
 const originalWindow = (globalThis as { window?: unknown }).window
@@ -36,6 +38,7 @@ function setMockWindowLocation(pathname: string, search = ''): void {
 
 afterEach(() => {
   resetAuthCoordinatorForTests()
+  resetAuthBroadcastForTests()
 
   if (originalWindow === undefined) {
     delete (globalThis as { window?: unknown }).window
@@ -173,5 +176,91 @@ describe('authSessionCoordinator', () => {
     assert.equal(buildSessionExpiredLoginUrl('//evil.example/phish'), '/login')
     assert.equal(buildSessionExpiredLoginUrl('/\\evil.example'), '/login')
     assert.equal(buildSessionExpiredLoginUrl('/home\r\nSet-Cookie: a=b'), '/login')
+  })
+
+  it('notifies subscribeSessionRefreshed listeners on successful refresh (TICK-100 / REQ-E-002)', async () => {
+    const received: AuthSession[] = []
+
+    const unsubscribe = subscribeSessionRefreshed(session => {
+      received.push(session)
+    })
+
+    registerAuthHandlers({
+      refresh: async () => ({ status: 'refreshed', session: mockSession }),
+      clearSession: () => {}
+    })
+
+    const outcome = await requestSessionRefresh()
+
+    assert.equal(outcome.status, 'refreshed')
+    assert.equal(received.length, 1)
+    assert.equal(received[0].accessToken, 'rotated-access-token')
+
+    unsubscribe()
+  })
+
+  it('broadcasts SESSION_SIGNED_OUT (session_expired) when notifySessionExpired runs (TICK-100 / REQ-E-006)', () => {
+    const originalBC = globalThis.BroadcastChannel
+    const receivedByPeer: unknown[] = []
+
+    class TestBroadcastChannel {
+      static peers = new Set<TestBroadcastChannel>()
+      readonly name: string
+      onmessage: ((ev: MessageEvent<unknown>) => void) | null = null
+
+      constructor(name: string) {
+        this.name = name
+        TestBroadcastChannel.peers.add(this)
+      }
+
+      postMessage(data: unknown): void {
+        for (const peer of TestBroadcastChannel.peers) {
+          if (peer !== this && peer.name === this.name && peer.onmessage) {
+            peer.onmessage({ data } as MessageEvent<unknown>)
+          }
+        }
+      }
+
+      close(): void {
+        TestBroadcastChannel.peers.delete(this)
+      }
+    }
+
+    Object.defineProperty(globalThis, 'BroadcastChannel', {
+      value: TestBroadcastChannel,
+      configurable: true,
+      writable: true
+    })
+
+    try {
+      resetAuthBroadcastForTests('coordinator-tab')
+      const peer = new TestBroadcastChannel(AUTH_BROADCAST_CHANNEL_NAME)
+
+      peer.onmessage = ev => receivedByPeer.push(ev.data)
+      setMockWindowLocation('/sales')
+
+      registerAuthHandlers({
+        refresh: async () => ({ status: 'unauthenticated' }),
+        clearSession: () => {},
+        navigate: () => {}
+      })
+
+      notifySessionExpired()
+
+      assert.equal(receivedByPeer.length, 1)
+      const msg = receivedByPeer[0] as Record<string, unknown>
+
+      assert.equal(msg.type, 'SESSION_SIGNED_OUT')
+      assert.equal(msg.reason, 'session_expired')
+
+      peer.close()
+    } finally {
+      resetAuthBroadcastForTests()
+      Object.defineProperty(globalThis, 'BroadcastChannel', {
+        value: originalBC,
+        configurable: true,
+        writable: true
+      })
+    }
   })
 })

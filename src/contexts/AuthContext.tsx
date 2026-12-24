@@ -1,7 +1,7 @@
 'use client'
 
 // React Imports
-import { createContext, useContext, useEffect, useState, useMemo, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, useMemo, type ReactNode } from 'react'
 
 import { useRouter } from 'next/navigation'
 
@@ -9,9 +9,25 @@ import { useRouter } from 'next/navigation'
 import type { AuthState, IniciarSesionInput } from '@/types/authTypes'
 import { authService } from '@/services/authService'
 import { settingsService } from '@/services/settingsService'
-import { subscribeSessionExpired } from '@/libs/authSessionCoordinator'
+import {
+  isPublicAuthPath,
+  notifySessionExpired,
+  requestSessionRefresh,
+  subscribeSessionExpired,
+  subscribeSessionRefreshed
+} from '@/libs/authSessionCoordinator'
+import { subscribeAuthBroadcast } from '@/libs/authBroadcast'
+import {
+  createSessionLifecycleController,
+  resolveInitialSession,
+  type SessionLifecycleController
+} from '@/libs/authSessionLifecycle'
 
-interface AuthContextType extends AuthState {
+interface AuthProviderState extends AuthState {
+  signedOutInAnotherTab?: boolean
+}
+
+interface AuthContextType extends AuthProviderState {
   permissions: string[]
   activeModules: string[]
   hasPermission: (permission: string) => boolean
@@ -26,7 +42,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const router = useRouter()
 
-  const [state, setState] = useState<AuthState>({
+  const [state, setState] = useState<AuthProviderState>({
     user: null,
     session: null,
     isLoading: true,
@@ -35,6 +51,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const [permissions, setPermissions] = useState<string[]>([])
   const [activeModules, setActiveModules] = useState<string[]>([])
+  const lifecycleControllerRef = useRef<SessionLifecycleController | null>(null)
 
   const hasPermission = (perm: string): boolean => permissions.includes(perm)
 
@@ -61,10 +78,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const initializeAuth = async () => {
       try {
-        const storedSession = authService.getStoredSession()
-        const storedUser = authService.getStoredUser()
+        const resolved = await resolveInitialSession({
+          getStoredSession: () => authService.getStoredSession(),
+          getStoredUser: () => authService.getStoredUser(),
+          refreshSession: () => authService.refreshSession()
+        })
 
-        if (!storedSession) {
+        if (!resolved.authenticated || !resolved.session) {
           if (isMounted) {
             setState({
               user: null,
@@ -77,50 +97,27 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           return
         }
 
-        // Verificar si la sesión expiró
-        const nowEpoch = Math.floor(Date.now() / 1000)
-
-        if (storedSession.expiresAt && storedSession.expiresAt < nowEpoch) {
-          // Intentar refrescar
-          const refreshed = await authService.refreshSession()
-
-          if (!refreshed) {
-            if (isMounted) {
-              setState({
-                user: null,
-                session: null,
-                isLoading: false,
-                isAuthenticated: false
-              })
-            }
-
-            return
-          }
-        }
-
         if (isMounted) {
           setState({
-            user: storedUser,
-            session: storedSession,
+            user: resolved.user,
+            session: resolved.session,
             isLoading: false,
             isAuthenticated: true
           })
         }
 
         // Refrescar usuario en segundo plano siempre que haya sesión para mantener sincronizados roles y perfil
-        if (storedSession) {
-          authService
-            .me()
-            .then(freshUser => {
-              if (freshUser && isMounted) {
-                setState(prev => ({ ...prev, user: freshUser }))
-              }
-            })
-            .catch(() => {})
+        authService
+          .me()
+          .then(freshUser => {
+            if (freshUser && isMounted) {
+              setState(prev => ({ ...prev, user: freshUser }))
+            }
+          })
+          .catch(() => {})
 
-          if (isMounted) {
-            hydrateAccess().catch(() => {})
-          }
+        if (isMounted) {
+          hydrateAccess().catch(() => {})
         }
       } catch (err) {
         console.error('Error al inicializar sesión:', err)
@@ -145,7 +142,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // Resetear estado de React ante expiración irrecuperable emitida por graphqlClient (TICK-099)
   useEffect(() => {
-    return subscribeSessionExpired(() => {
+    const unsubscribeExpired = subscribeSessionExpired(() => {
+      lifecycleControllerRef.current?.stop()
       setPermissions([])
       setActiveModules([])
       setState({
@@ -155,7 +153,82 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         isAuthenticated: false
       })
     })
+
+    const unsubscribeRefreshed = subscribeSessionRefreshed(refreshedSession => {
+      setState(prev => (prev.isAuthenticated && !prev.isLoading ? { ...prev, session: refreshedSession } : prev))
+    })
+
+    return () => {
+      unsubscribeExpired()
+      unsubscribeRefreshed()
+    }
   }, [])
+
+  // Renovación proactiva, verificación en visibilitychange/online y sincronización cross-tab (TICK-100)
+  useEffect(() => {
+    if (!state.isAuthenticated) {
+      lifecycleControllerRef.current?.stop()
+      lifecycleControllerRef.current = null
+
+      return
+    }
+
+    const controller = createSessionLifecycleController({
+      requestRefresh: () => requestSessionRefresh(),
+      getStoredSession: () => authService.getStoredSession(),
+      onSessionUpdated: updatedSession => {
+        setState(prev => (prev.isAuthenticated ? { ...prev, session: updatedSession } : prev))
+      },
+      onSessionExpired: () => {
+        notifySessionExpired()
+      },
+      onRemoteSignOut: () => {
+        controller.stop()
+        setPermissions([])
+        setActiveModules([])
+        setState({
+          user: null,
+          session: null,
+          isLoading: false,
+          isAuthenticated: false,
+          signedOutInAnotherTab: true
+        })
+
+        if (typeof window !== 'undefined' && !isPublicAuthPath(window.location.pathname || '')) {
+          router.replace('/login')
+        }
+      }
+    })
+
+    lifecycleControllerRef.current = controller
+
+    const onVisibilityChange = () => controller.handleVisibilityChange()
+    const onOnline = () => controller.handleOnline()
+    const unsubscribeBroadcast = subscribeAuthBroadcast(event => controller.handleRemoteEvent(event))
+
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    window.addEventListener('online', onOnline)
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener('online', onOnline)
+      unsubscribeBroadcast()
+      controller.stop()
+
+      if (lifecycleControllerRef.current === controller) {
+        lifecycleControllerRef.current = null
+      }
+    }
+  }, [state.isAuthenticated, router])
+
+  // Reprogramar el timer proactivo cada vez que cambia expiresAt de la sesión activa
+  useEffect(() => {
+    if (state.isAuthenticated && state.session) {
+      lifecycleControllerRef.current?.syncSession(state.session)
+    } else {
+      lifecycleControllerRef.current?.syncSession(null)
+    }
+  }, [state.isAuthenticated, state.session])
 
   const signIn = async (input: IniciarSesionInput) => {
     setState(prev => ({ ...prev, isLoading: true }))
@@ -181,6 +254,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }
 
   const signOut = async () => {
+    lifecycleControllerRef.current?.stop()
     setState(prev => ({ ...prev, isLoading: true }))
     await authService.signOut()
     setPermissions([])
