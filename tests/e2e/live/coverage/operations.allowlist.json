@@ -94,10 +94,6 @@
       "reason": "Contabilidad: AddPartnerMobilePayment requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
-      "name": "ApplyInventoryAdjustment",
-      "reason": "Inventario: ApplyInventoryAdjustment requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
-    },
-    {
       "name": "ApprovePurchaseQuote",
       "reason": "Compras/Ventas: ApprovePurchaseQuote requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
@@ -154,10 +150,6 @@
       "reason": "Contabilidad: CreateCustomerInvoice requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
-      "name": "CreateInventoryAdjustment",
-      "reason": "Inventario: CreateInventoryAdjustment requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
-    },
-    {
       "name": "CreateLandedCost",
       "reason": "Inventario: CreateLandedCost requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
@@ -172,10 +164,6 @@
     {
       "name": "CreateSupplierInvoice",
       "reason": "Contabilidad: CreateSupplierInvoice requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
-    },
-    {
-      "name": "CreateWarehouseOperation",
-      "reason": "Inventario: CreateWarehouseOperation requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "DeactivateTenantUser",
@@ -212,10 +200,6 @@
     {
       "name": "GetPurchaseReceptions",
       "reason": "Compras/Ventas: GetPurchaseReceptions requiere un documento o filtro no sembrado por los fixtures live; diferido a un flujo de módulo más profundo."
-    },
-    {
-      "name": "GetWarehouseOperation",
-      "reason": "Inventario: GetWarehouseOperation requiere un documento o filtro no sembrado por los fixtures live; diferido a un flujo de módulo más profundo."
     },
     {
       "name": "PostCreditNote",
@@ -292,10 +276,6 @@
     {
       "name": "ValidateLandedCost",
       "reason": "Inventario: ValidateLandedCost requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
-    },
-    {
-      "name": "ValidateWarehouseOperation",
-      "reason": "Inventario: ValidateWarehouseOperation requiere un documento/estado previo que los fixtures deterministas no crean; diferido a un flujo de módulo más profundo."
     }
   ]
 }

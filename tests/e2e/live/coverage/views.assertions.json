@@ -94,19 +94,19 @@
       "fixtureKey": "bcvRate"
     },
     "/inventory/adjustments": {
-      "type": "empty",
-      "pattern": "No existen",
-      "reason": "Live tenant has no seeded inventory adjustments; the view renders its empty state by design."
+      "type": "coveredBy",
+      "coveredBy": "inventory-receipt-adjustment.spec.ts",
+      "reason": "The inventory flow checks that the applied adjustment appears in its history."
     },
     "/inventory/kardex": {
-      "type": "empty",
-      "pattern": "No se encontraron",
-      "reason": "Live tenant has no seeded stock movements; the Kardex renders its empty state by design."
+      "type": "coveredBy",
+      "coveredBy": "inventory-receipt-adjustment.spec.ts",
+      "reason": "The inventory flow verifies both receipt and adjustment movements in the Kardex table."
     },
     "/inventory/operations": {
-      "type": "empty",
-      "pattern": "No se encontraron",
-      "reason": "Live tenant has no seeded warehouse operations; the list renders its empty state by design."
+      "type": "coveredBy",
+      "coveredBy": "inventory-receipt-adjustment.spec.ts",
+      "reason": "The inventory flow checks that the completed receipt appears in warehouse operations."
     },
     "/inventory/operations/deliveries": {
       "type": "empty",
@@ -128,9 +128,14 @@
       "reason": "Live tenant has no available source documents for a new landed cost; the form shows its empty state."
     },
     "/inventory/operations/receipts": {
-      "type": "empty",
-      "pattern": "No se encontraron",
-      "reason": "Live tenant has no seeded reception documents; the list renders its empty state by design."
+      "type": "coveredBy",
+      "coveredBy": "inventory-receipt-adjustment.spec.ts",
+      "reason": "The inventory flow checks that the completed receipt appears in the receipts list."
+    },
+    "/inventory/operations/receipts/:id": {
+      "type": "coveredBy",
+      "coveredBy": "inventory-receipt-adjustment.spec.ts",
+      "reason": "The inventory flow validates a scheduled receipt from its detail page."
     },
     "/inventory/operations/receipts/create": {
       "type": "data",
