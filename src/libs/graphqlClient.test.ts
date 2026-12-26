@@ -307,4 +307,66 @@ describe('executeGraphQL reactive session refresh (TICK-099)', () => {
     assert.equal(expiredEvents, 0)
     assert.deepEqual(navigated, [])
   })
+
+  it('TICK-112: translates and sanitizes GraphQL and network errors while preserving code and rawMessage', async () => {
+    const originalConsoleError = console.error
+
+    console.error = () => {}
+
+    try {
+      globalThis.fetch = (async () =>
+        makeJsonResponse({
+          errors: [
+            {
+              message: 'PrismaClientKnownRequestError: Unique constraint failed on the fields: (email)',
+              extensions: { code: 'INTERNAL_SERVER_ERROR' }
+            }
+          ]
+        })) as typeof fetch
+
+      await assert.rejects(
+        () => executeGraphQL('mutation CreateUser { createUser { id } }', undefined, { token: null }),
+        (err: unknown) =>
+          err instanceof GraphQLClientError &&
+          err.code === 'INTERNAL_SERVER_ERROR' &&
+          err.message === 'Error interno del servidor. Inténtalo de nuevo más tarde.' &&
+          err.rawMessage?.includes('PrismaClientKnownRequestError') === true
+      )
+
+      globalThis.fetch = (async () =>
+        makeJsonResponse({
+          errors: [
+            {
+              message: 'email must be an email',
+              extensions: { code: 'BAD_USER_INPUT', field: 'email' }
+            }
+          ]
+        })) as typeof fetch
+
+      await assert.rejects(
+        () => executeGraphQL('mutation CreateUser { createUser { id } }', undefined, { token: null }),
+        (err: unknown) =>
+          err instanceof GraphQLClientError &&
+          err.code === 'BAD_USER_INPUT' &&
+          err.extensions?.field === 'email' &&
+          err.message === 'El campo correo electrónico debe ser un correo electrónico válido.' &&
+          err.rawMessage === 'email must be an email'
+      )
+
+      globalThis.fetch = (async () => {
+        throw new TypeError('Failed to fetch')
+      }) as typeof fetch
+
+      await assert.rejects(
+        () => executeGraphQL('query Ping { ping }', undefined, { token: null }),
+        (err: unknown) =>
+          err instanceof GraphQLClientError &&
+          err.code === 'NETWORK_ERROR' &&
+          err.message === 'No fue posible conectar con el servidor. Verifica tu conexión a internet.' &&
+          err.rawMessage === 'Failed to fetch'
+      )
+    } finally {
+      console.error = originalConsoleError
+    }
+  })
 })

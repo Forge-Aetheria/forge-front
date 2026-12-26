@@ -16,6 +16,7 @@ import CustomChip from '@core/components/mui/Chip'
 import type { CompanySettings } from '@/types/settingsTypes'
 import type { BankAccount } from '@/types/bankAccountTypes'
 import { bankAccountsService } from '@/services/bankAccountsService'
+import { translateApiError } from '@/utils/apiErrorTranslator'
 import { BankAccountModal } from '@/views/contacts/components/BankAccountModal'
 
 interface Props {
@@ -74,8 +75,8 @@ export const CompanySettingsTab: React.FC<Props> = ({ company, onSave }) => {
     try {
       await bankAccountsService.deleteBankAccount(id)
       setCompanyBankAccounts(prev => prev.filter(a => a.id !== id))
-    } catch (err: any) {
-      alert(err.message || 'Error al eliminar')
+    } catch (err: unknown) {
+      alert(translateApiError(err, 'Error al eliminar la cuenta bancaria.'))
     }
   }
 
@@ -85,8 +86,8 @@ export const CompanySettingsTab: React.FC<Props> = ({ company, onSave }) => {
       const list = await bankAccountsService.getCompanyBankAccounts()
 
       setCompanyBankAccounts(list)
-    } catch (err: any) {
-      alert(err.message || 'Error al actualizar')
+    } catch (err: unknown) {
+      alert(translateApiError(err, 'Error al actualizar la cuenta bancaria.'))
     }
   }
 

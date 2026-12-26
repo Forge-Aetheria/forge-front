@@ -22,6 +22,7 @@ import FormControlLabel from '@mui/material/FormControlLabel'
 
 import type { ErpRole, ErpUser, UserAccountStatus } from '@/types/settingsTypes'
 import { settingsService } from '@/services/settingsService'
+import { translateApiError } from '@/utils/apiErrorTranslator'
 import { diffRoleIds, summarizeRemovedRoles, validateRoleIds } from '@/utils/roleSet'
 
 export interface UserSaveData {
@@ -190,9 +191,7 @@ export const UserCreateEditDrawer: React.FC<Props> = ({
       await onSave(data)
       onClose()
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error al guardar el usuario.'
-
-      setFormError(msg)
+      setFormError(translateApiError(err, 'Error al guardar el usuario.'))
     } finally {
       setSubmitting(false)
     }

@@ -13,6 +13,7 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 
 import { PermissionMatrix } from './PermissionMatrix'
+import { translateApiError } from '@/utils/apiErrorTranslator'
 import { computePermissionIds, isReduction } from '@/utils/rolePermissions'
 import type { ErpPermission, ErpRole } from '@/types/settingsTypes'
 
@@ -109,7 +110,7 @@ return
         expectedUpdatedAt: role?.updatedAt
       })
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'No se pudo guardar el rol.'
+      const message = translateApiError(error, 'No se pudo guardar el rol.')
 
       if (onError) {
         onError(message)

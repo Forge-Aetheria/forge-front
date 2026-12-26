@@ -4,6 +4,7 @@ import {
   notifySessionExpired,
   requestSessionRefresh
 } from './authSessionCoordinator'
+import { translateApiError } from '../utils/apiErrorTranslator'
 
 const configuredEndpoint = process.env.NEXT_PUBLIC_GRAPHQL_ENDPOINT
 const isVercelPreview = process.env.VERCEL_ENV === 'preview'
@@ -38,12 +39,14 @@ export interface RequestOptions {
 export class GraphQLClientError extends Error {
   code?: string
   extensions?: Record<string, unknown>
+  rawMessage?: string
 
-  constructor(message: string, code?: string, extensions?: Record<string, unknown>) {
+  constructor(message: string, code?: string, extensions?: Record<string, unknown>, rawMessage?: string) {
     super(message)
     this.name = 'GraphQLClientError'
     this.code = code
     this.extensions = extensions
+    this.rawMessage = rawMessage
   }
 }
 
@@ -87,10 +90,10 @@ const executeGraphQLAttempt = async <T, V = Record<string, unknown>>(
     })
 
     if (!res.ok) {
-      throw new GraphQLClientError(
-        `Error HTTP en servidor: ${res.status} ${res.statusText}`,
-        `HTTP_${res.status}`
-      )
+      const code = `HTTP_${res.status}`
+      const rawMessage = `Error HTTP en servidor: ${res.status} ${res.statusText}`
+
+      throw new GraphQLClientError(translateApiError({ message: rawMessage, code }), code, undefined, rawMessage)
     }
 
     const json: GraphQLResponse<T> = await res.json()
@@ -99,12 +102,26 @@ const executeGraphQLAttempt = async <T, V = Record<string, unknown>>(
       const unauthError = json.errors.find(error => error.extensions?.code === 'UNAUTHENTICATED')
       const targetError = unauthError ?? json.errors[0]
       const code = targetError.extensions?.code as string | undefined
+      const rawMessage = targetError.message
 
-      throw new GraphQLClientError(targetError.message, code, targetError.extensions)
+      const message = translateApiError({
+        message: rawMessage,
+        code,
+        extensions: targetError.extensions
+      })
+
+      throw new GraphQLClientError(message, code, targetError.extensions, rawMessage)
     }
 
     if (!json.data) {
-      throw new GraphQLClientError('Respuesta GraphQL vacía sin datos ni errores')
+      const rawMessage = 'Respuesta GraphQL vacía sin datos ni errores'
+
+      throw new GraphQLClientError(
+        'El servidor devolvió una respuesta vacía. Inténtalo de nuevo.',
+        'EMPTY_RESPONSE',
+        undefined,
+        rawMessage
+      )
     }
 
     return json.data
@@ -115,14 +132,21 @@ const executeGraphQLAttempt = async <T, V = Record<string, unknown>>(
 
     if (err instanceof Error && err.name === 'AbortError') {
       throw new GraphQLClientError(
-        `La petición excedió el tiempo límite de espera (${timeoutMs / 1000}s). El servidor tardó demasiado en responder.`,
-        'TIMEOUT_ERROR'
+        translateApiError({ code: 'TIMEOUT_ERROR' }),
+        'TIMEOUT_ERROR',
+        undefined,
+        err.message
       )
     }
 
-    const message = err instanceof Error ? err.message : 'Error desconocido al comunicar con el backend'
+    const rawMessage = err instanceof Error ? err.message : 'Error desconocido al comunicar con el backend'
 
-    throw new GraphQLClientError(`No fue posible conectar con el servidor: ${message}`, 'NETWORK_ERROR')
+    throw new GraphQLClientError(
+      translateApiError({ message: rawMessage, code: 'NETWORK_ERROR' }),
+      'NETWORK_ERROR',
+      undefined,
+      rawMessage
+    )
   } finally {
     clearTimeout(timer)
   }
@@ -163,7 +187,12 @@ export const executeGraphQL = async <T, V = Record<string, unknown>>(
     }
 
     if (outcome.status === 'transient_error') {
-      throw new GraphQLClientError(outcome.message, outcome.code)
+      throw new GraphQLClientError(
+        translateApiError({ message: outcome.message, code: outcome.code }),
+        outcome.code,
+        undefined,
+        outcome.message
+      )
     }
 
     notifySessionExpired()
