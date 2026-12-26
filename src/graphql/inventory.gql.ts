@@ -180,6 +180,12 @@ export const GET_KARDEX_QUERY = `
         unitCostVes
         quantity
       }
+      runningBalance {
+        quantity
+        valueUsd
+        valueVes
+        asOf
+      }
     }
   }
 `
@@ -698,7 +704,9 @@ export const GET_WAREHOUSE_OPERATIONS_QUERY = `
       thirdPartyName
       sourceDocument
       sourceWarehouseId
+      sourceLocationId
       targetWarehouseId
+      targetLocationId
       scheduledAt
       effectiveAt
       totalItems
@@ -730,7 +738,9 @@ export const GET_WAREHOUSE_OPERATION_QUERY = `
       thirdPartyName
       sourceDocument
       sourceWarehouseId
+      sourceLocationId
       targetWarehouseId
+      targetLocationId
       scheduledAt
       effectiveAt
       totalItems
@@ -762,7 +772,43 @@ export const CREATE_WAREHOUSE_OPERATION_MUTATION = `
       thirdPartyName
       sourceDocument
       sourceWarehouseId
+      sourceLocationId
       targetWarehouseId
+      targetLocationId
+      scheduledAt
+      effectiveAt
+      totalItems
+      responsible
+      notes
+      createdAt
+      lines {
+        id
+        lineNumber
+        variantId
+        productName
+        sku
+        uomCode
+        demandQty
+        processedQty
+        unitCostUsd
+      }
+    }
+  }
+`
+
+export const SCHEDULE_WAREHOUSE_OPERATION_MUTATION = `
+  mutation ScheduleWarehouseOperation($id: ID!, $scheduledAt: DateTime!) {
+    scheduleWarehouseOperation(id: $id, scheduledAt: $scheduledAt) {
+      id
+      code
+      type
+      status
+      thirdPartyName
+      sourceDocument
+      sourceWarehouseId
+      sourceLocationId
+      targetWarehouseId
+      targetLocationId
       scheduledAt
       effectiveAt
       totalItems

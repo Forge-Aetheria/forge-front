@@ -115,9 +115,16 @@ export interface GqlStockValuationLayer {
   quantity: string | number
 }
 
+export interface GqlStockRunningBalance {
+  quantity: string | number
+  valueUsd: string | number
+  valueVes: string | number
+  asOf: string
+}
+
 export interface GqlStockMove {
   id: string
-  moveType: 'INCOMING' | 'OUTGOING' | 'INTERNAL_TRANSFER' | 'ADJUSTMENT'
+  moveType: 'INCOMING' | 'OUTGOING' | 'INTERNAL_TRANSFER' | 'ADJUSTMENT' | 'LANDED_COST'
   state: 'DRAFT' | 'DONE' | 'CANCELLED'
   quantity: string | number
   referenceDoc?: string | null
@@ -131,4 +138,5 @@ export interface GqlStockMove {
     completePath: string
   }
   valuations: GqlStockValuationLayer[]
+  runningBalance?: GqlStockRunningBalance | null
 }

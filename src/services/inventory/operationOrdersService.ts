@@ -10,6 +10,7 @@ import {
   CREATE_WAREHOUSE_OPERATION_MUTATION,
   GET_WAREHOUSE_OPERATION_QUERY,
   GET_WAREHOUSE_OPERATIONS_QUERY,
+  SCHEDULE_WAREHOUSE_OPERATION_MUTATION,
   VALIDATE_WAREHOUSE_OPERATION_MUTATION
 } from '@/graphql/inventory.gql'
 import { generateIdempotencyKey } from '@/services/adapters/inventoryAdapter'
@@ -34,7 +35,9 @@ interface GqlOperation {
   thirdPartyName?: string | null
   sourceDocument?: string | null
   sourceWarehouseId?: string | null
+  sourceLocationId?: string | null
   targetWarehouseId?: string | null
+  targetLocationId?: string | null
   scheduledAt?: string | null
   effectiveAt?: string | null
   totalItems: number
@@ -68,8 +71,10 @@ const mapOrder = (operation: GqlOperation): WarehouseOperationOrder => ({
   documento_origen: operation.sourceDocument || undefined,
   almacen_origen_id: operation.sourceWarehouseId || undefined,
   almacen_origen_nombre: '',
+  ubicacion_origen_id: operation.sourceLocationId || undefined,
   almacen_destino_id: operation.targetWarehouseId || undefined,
   almacen_destino_nombre: '',
+  ubicacion_destino_id: operation.targetLocationId || undefined,
   fecha_programada: operation.scheduledAt || operation.createdAt,
   fecha_efectiva: operation.effectiveAt || undefined,
   total_articulos: operation.totalItems,
@@ -103,15 +108,32 @@ export const getWarehouseOperationOrders = async (
   return response.warehouseOperations.map(mapOrder)
 }
 
+export const scheduleWarehouseOperationOrder = async (
+  orderId: string,
+  scheduledAt: string
+): Promise<WarehouseOperationOrder> => {
+  const scheduledIso = scheduledAt ? new Date(scheduledAt).toISOString() : new Date().toISOString()
+
+  const response = await executeGraphQL<{ scheduleWarehouseOperation: GqlOperation }>(
+    SCHEDULE_WAREHOUSE_OPERATION_MUTATION,
+    { id: orderId, scheduledAt: scheduledIso },
+    { timeoutMs: 10000 }
+  )
+
+  return mapOrder(response.scheduleWarehouseOperation)
+}
+
 export const createWarehouseOperationOrder = async (input: {
   tipo: WarehouseOperationType
   tercero_nombre: string
   documento_origen?: string
   almacen_origen_id?: string
   almacen_origen_nombre: string
+  ubicacion_origen_id?: string
   ubicacion_origen_nombre?: string
   almacen_destino_id?: string
   almacen_destino_nombre: string
+  ubicacion_destino_id?: string
   ubicacion_destino_nombre?: string
   fecha_programada: string
   responsable?: string
@@ -123,6 +145,10 @@ export const createWarehouseOperationOrder = async (input: {
     throw new Error('Debes incluir al menos un artículo en la operación.')
   }
 
+  const scheduledAtIso = input.fecha_programada
+    ? new Date(input.fecha_programada).toISOString()
+    : undefined
+
   const response = await executeGraphQL<{ createWarehouseOperation: GqlOperation }>(
     CREATE_WAREHOUSE_OPERATION_MUTATION,
     {
@@ -132,10 +158,10 @@ export const createWarehouseOperationOrder = async (input: {
         thirdPartyName: input.tercero_nombre.trim() || undefined,
         sourceDocument: input.documento_origen?.trim() || undefined,
         sourceWarehouseId: input.almacen_origen_id || undefined,
+        sourceLocationId: input.ubicacion_origen_id || undefined,
         targetWarehouseId: input.almacen_destino_id || undefined,
-        scheduledAt: input.fecha_programada
-          ? new Date(input.fecha_programada).toISOString()
-          : undefined,
+        targetLocationId: input.ubicacion_destino_id || undefined,
+        scheduledAt: scheduledAtIso,
         responsible: input.responsable?.trim() || undefined,
         notes: input.notas?.trim() || undefined,
         lines: input.lineas.map(line => ({
@@ -148,7 +174,13 @@ export const createWarehouseOperationOrder = async (input: {
     { timeoutMs: 10000 }
   )
 
-  return mapOrder(response.createWarehouseOperation)
+  const created = response.createWarehouseOperation
+
+  if (created.status === 'DRAFT' && scheduledAtIso) {
+    return scheduleWarehouseOperationOrder(created.id, scheduledAtIso)
+  }
+
+  return mapOrder(created)
 }
 
 export const validateWarehouseOperationOrder = async (

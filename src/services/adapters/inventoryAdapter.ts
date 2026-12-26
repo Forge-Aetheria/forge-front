@@ -9,9 +9,12 @@ import type {
   ProductDeliveryPolicyOption,
   ProductInvoicingPolicyOption,
   ProductPurchaseControlOption,
-  LandedCostSplitMethod
+  LandedCostSplitMethod,
+  AdjustmentReason,
+  StockMovement,
+  StockMovementType
 } from '@/types/inventoryTypes'
-import type { GqlProductTemplate, GqlProductVariant } from '@/types/inventoryDto'
+import type { GqlProductTemplate, GqlProductVariant, GqlStockMove } from '@/types/inventoryDto'
 
 /**
  * Convierte un número o string a formato decimal string con hasta 4 decimales
@@ -414,7 +417,7 @@ export const serializeConfirmStockMoveInput = (params: {
 
 export const serializeAdjustmentInput = (params: {
   locationId: string
-  reason: 'PHYSICAL_COUNT' | 'LOSS' | 'DAMAGE' | 'SCRAP' | 'INITIAL_LOAD' | 'CORRECTION'
+  reason: AdjustmentReason
   auditType?: string
   lines: Array<{
     variantId: string
@@ -431,6 +434,115 @@ export const serializeAdjustmentInput = (params: {
       variantId: l.variantId,
       countedQty: formatDecimalString(l.countedQty)
     }))
+  }
+}
+
+export interface KardexVariantMeta {
+  templateId: string
+  templateName: string
+  variantId: string
+  sku: string
+  uomCode: string
+}
+
+const toSafeNumber = (value?: string | number | null): number => {
+  if (value === undefined || value === null || value === '') return 0
+
+  const parsed = typeof value === 'number' ? value : Number(value)
+
+  return Number.isFinite(parsed) ? parsed : 0
+}
+
+/**
+ * Mapea un movimiento de Kardex GraphQL (StockMove + StockValuationLayer + runningBalance)
+ * al modelo tabular StockMovement usado por InventoryKardexView.
+ */
+export const mapGqlStockMoveToFrontend = (
+  move: GqlStockMove,
+  meta: KardexVariantMeta
+): StockMovement => {
+  const rawQty = toSafeNumber(move.quantity)
+  const absQty = Math.abs(rawQty)
+  const layer = move.valuations?.[0]
+  const unitCostUsd = toSafeNumber(layer?.unitCostUsd)
+  const layerQty = toSafeNumber(layer?.quantity)
+  const srcPath = move.locationSrc?.completePath || ''
+  const dstPath = move.locationDst?.completePath || ''
+
+  let tipoMovimiento: StockMovementType = 'PURCHASE_RECEIPT'
+  let cantidadEntrada = 0
+  let cantidadSalida = 0
+  let almacen = dstPath || srcPath
+
+  switch (move.moveType) {
+    case 'INCOMING':
+      tipoMovimiento = 'PURCHASE_RECEIPT'
+      cantidadEntrada = absQty
+      almacen = dstPath || srcPath
+      break
+    case 'OUTGOING':
+      tipoMovimiento = 'SALE_DELIVERY'
+      cantidadSalida = absQty
+      almacen = srcPath || dstPath
+      break
+    case 'ADJUSTMENT':
+      if (rawQty >= 0) {
+        tipoMovimiento = 'ADJUSTMENT_IN'
+        cantidadEntrada = rawQty
+      } else {
+        tipoMovimiento = 'ADJUSTMENT_OUT'
+        cantidadSalida = absQty
+      }
+
+      almacen = dstPath || srcPath
+      break
+    case 'INTERNAL_TRANSFER':
+      tipoMovimiento = 'INTERNAL_TRANSFER'
+      cantidadEntrada = absQty
+      almacen = srcPath && dstPath ? `${srcPath} → ${dstPath}` : dstPath || srcPath
+      break
+    case 'LANDED_COST':
+      tipoMovimiento = 'LANDED_COST'
+      almacen = dstPath || srcPath
+      break
+  }
+
+  const saldoResultante = move.runningBalance ? toSafeNumber(move.runningBalance.quantity) : 0
+
+  const saldoValorizadoUsd = move.runningBalance
+    ? toSafeNumber(move.runningBalance.valueUsd)
+    : saldoResultante * unitCostUsd
+
+  const costoPromedioUsd = saldoResultante > 0 ? saldoValorizadoUsd / saldoResultante : unitCostUsd
+
+  const valorMovimientoUsd =
+    move.moveType === 'LANDED_COST' ? layerQty * unitCostUsd : absQty * unitCostUsd
+
+  const motivo =
+    srcPath && dstPath && srcPath !== dstPath
+      ? `${srcPath} → ${dstPath}`
+      : almacen || move.moveType
+
+  return {
+    id: move.id,
+    fecha: move.createdAt,
+    producto_id: meta.templateId,
+    producto_nombre: meta.templateName,
+    variante_id: meta.variantId,
+    variante_sku: meta.sku,
+    uom_code: meta.uomCode || 'un',
+    tipo_movimiento: tipoMovimiento,
+    documento_referencia: move.referenceDoc?.trim() || move.id.slice(0, 8).toUpperCase(),
+    cantidad_entrada: cantidadEntrada,
+    cantidad_salida: cantidadSalida,
+    costo_unitario_usd: unitCostUsd,
+    costo_promedio_usd: costoPromedioUsd,
+    valor_movimiento_usd: valorMovimientoUsd,
+    saldo_valorizado_usd: saldoValorizadoUsd,
+    saldo_resultante: saldoResultante,
+    motivo,
+    almacen,
+    usuario_responsable: 'Sistema'
   }
 }
 

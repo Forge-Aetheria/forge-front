@@ -139,9 +139,11 @@ export interface WarehouseOperationOrder {
   documento_origen?: string // ej: "OC-2026-0018", "COT-2026-0042", "REQ-ALM-04"
   almacen_origen_id?: string
   almacen_origen_nombre: string
+  ubicacion_origen_id?: string
   ubicacion_origen_nombre?: string
   almacen_destino_id?: string
   almacen_destino_nombre: string
+  ubicacion_destino_id?: string
   ubicacion_destino_nombre?: string
   fecha_programada: string
   fecha_efectiva?: string
