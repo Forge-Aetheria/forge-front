@@ -33,6 +33,7 @@ import { getNumericInputProps, handleNumericKeyDown, sanitizeNumericValue } from
 import {
   getWarehouseOperationOrderById,
   createWarehouseOperationOrder,
+  scheduleWarehouseOperationOrder,
   validateWarehouseOperationOrder,
   cancelWarehouseOperationOrder,
   getWarehouses,
@@ -115,8 +116,29 @@ export const OperationOrderDetailView = ({ id, defaultType = 'RECEIPT' }: Props)
   const [responsable, setResponsable] = useState('Elena Rivas')
   const [notas, setNotas] = useState('')
   const [originWhId, setOriginWhId] = useState('')
+  const [originLocId, setOriginLocId] = useState('')
   const [destWhId, setDestWhId] = useState('')
+  const [destLocId, setDestLocId] = useState('')
   const [lines, setLines] = useState<DraftLine[]>([])
+
+  const activeLocationsForWarehouse = useCallback(
+    (whId: string) => {
+      const wh = warehouses.find(w => w.id === whId)
+
+      return (wh?.locations ?? []).filter(loc => loc.isActive)
+    },
+    [warehouses]
+  )
+
+  const originLocations = useMemo(
+    () => activeLocationsForWarehouse(originWhId),
+    [activeLocationsForWarehouse, originWhId]
+  )
+
+  const destLocations = useMemo(
+    () => activeLocationsForWarehouse(destWhId),
+    [activeLocationsForWarehouse, destWhId]
+  )
 
   // Modal confirmación para validación / cancelación
   const [cancelModalOpen, setCancelModalOpen] = useState(false)
@@ -167,8 +189,13 @@ export const OperationOrderDetailView = ({ id, defaultType = 'RECEIPT' }: Props)
         setWarehouses(whs)
 
         if (whs.length > 0) {
-          setOriginWhId(whs[0].id)
-          setDestWhId(whs.length > 1 ? whs[1].id : whs[0].id)
+          const defaultOrigin = whs[0]
+          const defaultDest = whs.length > 1 ? whs[1] : whs[0]
+
+          setOriginWhId(defaultOrigin.id)
+          setOriginLocId(defaultOrigin.locations.find(loc => loc.isActive)?.id || '')
+          setDestWhId(defaultDest.id)
+          setDestLocId(defaultDest.locations.find(loc => loc.isActive)?.id || '')
         }
 
         const vOpts = toVariantOptions(templates)
@@ -279,6 +306,28 @@ return
 
     const originWh = warehouses.find(w => w.id === originWhId)
     const destWh = warehouses.find(w => w.id === destWhId)
+    const resolvedOriginLocId = originLocId || activeLocationsForWarehouse(originWhId)[0]?.id || ''
+    const resolvedDestLocId = destLocId || activeLocationsForWarehouse(destWhId)[0]?.id || ''
+
+    if ((tipo === 'RECEIPT' || tipo === 'INTERNAL_TRANSFER') && !resolvedDestLocId) {
+      setToast({
+        open: true,
+        message: 'El almacén de destino no tiene una ubicación activa configurada.',
+        severity: 'error'
+      })
+
+      return
+    }
+
+    if ((tipo === 'DELIVERY' || tipo === 'INTERNAL_TRANSFER') && !resolvedOriginLocId) {
+      setToast({
+        open: true,
+        message: 'El almacén de origen no tiene una ubicación activa configurada.',
+        severity: 'error'
+      })
+
+      return
+    }
 
     setSubmitting(true)
 
@@ -289,8 +338,10 @@ return
         documento_origen: documentoOrigen.trim() || undefined,
         almacen_origen_id: tipo === 'RECEIPT' ? undefined : originWh?.id,
         almacen_origen_nombre: tipo === 'RECEIPT' ? 'Proveedor / Externo' : originWh?.name || 'Almacén Principal',
+        ubicacion_origen_id: tipo === 'RECEIPT' ? undefined : resolvedOriginLocId,
         almacen_destino_id: tipo === 'DELIVERY' ? undefined : destWh?.id,
         almacen_destino_nombre: tipo === 'DELIVERY' ? 'Cliente / Despacho Externo' : destWh?.name || 'Almacén Principal',
+        ubicacion_destino_id: tipo === 'DELIVERY' ? undefined : resolvedDestLocId,
         fecha_programada: fechaProgramada,
         responsable,
         notas: notas.trim() || undefined,
@@ -329,6 +380,10 @@ return
     setSubmitting(true)
 
     try {
+      if (order.estado === 'DRAFT') {
+        await scheduleWarehouseOperationOrder(order.id, order.fecha_programada || new Date().toISOString())
+      }
+
       await validateWarehouseOperationOrder(order.id)
       setToast({
         open: true,
@@ -657,12 +712,35 @@ return
                   fullWidth
                   label='Almacén de Origen'
                   value={originWhId}
-                  onChange={e => setOriginWhId(e.target.value)}
+                  onChange={e => {
+                    const nextWhId = e.target.value
+
+                    setOriginWhId(nextWhId)
+                    setOriginLocId(activeLocationsForWarehouse(nextWhId)[0]?.id || '')
+                  }}
                   disabled={!isCreate && order?.estado !== 'DRAFT'}
                 >
                   {warehouses.map(w => (
                     <MenuItem key={w.id} value={w.id}>
                       {w.name} ({w.code})
+                    </MenuItem>
+                  ))}
+                </CustomTextField>
+              </Grid>
+            )}
+
+            {isCreate && currentType !== 'RECEIPT' && originLocations.length > 1 && (
+              <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+                <CustomTextField
+                  select
+                  fullWidth
+                  label='Ubicación de Origen'
+                  value={originLocId}
+                  onChange={e => setOriginLocId(e.target.value)}
+                >
+                  {originLocations.map(loc => (
+                    <MenuItem key={loc.id} value={loc.id}>
+                      {loc.name} ({loc.code})
                     </MenuItem>
                   ))}
                 </CustomTextField>
@@ -676,12 +754,35 @@ return
                   fullWidth
                   label='Almacén de Destino'
                   value={destWhId}
-                  onChange={e => setDestWhId(e.target.value)}
+                  onChange={e => {
+                    const nextWhId = e.target.value
+
+                    setDestWhId(nextWhId)
+                    setDestLocId(activeLocationsForWarehouse(nextWhId)[0]?.id || '')
+                  }}
                   disabled={!isCreate && order?.estado !== 'DRAFT'}
                 >
                   {warehouses.map(w => (
                     <MenuItem key={w.id} value={w.id}>
                       {w.name} ({w.code})
+                    </MenuItem>
+                  ))}
+                </CustomTextField>
+              </Grid>
+            )}
+
+            {isCreate && currentType !== 'DELIVERY' && destLocations.length > 1 && (
+              <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+                <CustomTextField
+                  select
+                  fullWidth
+                  label='Ubicación de Destino'
+                  value={destLocId}
+                  onChange={e => setDestLocId(e.target.value)}
+                >
+                  {destLocations.map(loc => (
+                    <MenuItem key={loc.id} value={loc.id}>
+                      {loc.name} ({loc.code})
                     </MenuItem>
                   ))}
                 </CustomTextField>

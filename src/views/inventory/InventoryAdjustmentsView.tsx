@@ -258,8 +258,10 @@ const InventoryAdjustmentsView = () => {
         message: `${appliedCount} ${appliedCount === 1 ? 'ajuste aplicado' : 'ajustes aplicados'} al Kárdex exitosamente.`,
         severity: 'success'
       })
-    } catch {
-      setToast({ open: true, message: 'Ocurrió un error al procesar los ajustes en lote', severity: 'error' })
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Ocurrió un error al procesar los ajustes en lote'
+
+      setToast({ open: true, message: msg, severity: 'error' })
     } finally {
       setApplyingAll(false)
     }

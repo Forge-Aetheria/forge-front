@@ -78,6 +78,7 @@ const InventoryKardexView = () => {
   const [movements, setMovements] = useState<StockMovement[]>([])
   const [templates, setTemplates] = useState<ProductTemplate[]>([])
   const [loading, setLoading] = useState(true)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('')
@@ -92,17 +93,36 @@ const InventoryKardexView = () => {
 
   const bcvRate = useBcvRate()
 
-  const loadData = useCallback(async () => {
-    const [movData, prodData] = await Promise.all([getStockMovements(), getInventoryTemplates()])
+  const loadData = useCallback(async (productIdFilter = selectedProductId, forceRefreshTemplates = false) => {
+    setLoading(true)
+    setErrorMessage(null)
 
-    setMovements(movData)
-    setTemplates(prodData)
-    setLoading(false)
-  }, [])
+    try {
+      const prodData = await getInventoryTemplates(forceRefreshTemplates)
+
+      setTemplates(prodData)
+
+      const movData = await getStockMovements(
+        productIdFilter !== 'ALL' ? productIdFilter : undefined,
+        prodData
+      )
+
+      setMovements(movData)
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : 'No se pudo cargar el historial de Kárdex desde el backend.'
+
+      console.error('[InventoryKardexView] Error al cargar Kárdex:', err)
+      setErrorMessage(message)
+      setMovements([])
+    } finally {
+      setLoading(false)
+    }
+  }, [selectedProductId])
 
   useEffect(() => {
-    loadData()
-  }, [loadData])
+    loadData(selectedProductId)
+  }, [loadData, selectedProductId])
 
   const filteredMovements = useMemo(() => {
     return movements.filter(m => {
@@ -304,6 +324,14 @@ const InventoryKardexView = () => {
           </div>
         </div>
 
+        {errorMessage && (
+          <div className='px-5 pt-4'>
+            <Alert severity='error' variant='outlined' className='rounded-xl'>
+              {errorMessage}
+            </Alert>
+          </div>
+        )}
+
         {loading ? (
           <div className='p-8 text-center text-textSecondary'>Cargando historial de Kárdex...</div>
         ) : (
@@ -502,7 +530,7 @@ const InventoryKardexView = () => {
         templates={templates}
         preselectedProductId={selectedProductId !== 'ALL' ? selectedProductId : undefined}
         onSuccess={record => {
-          loadData()
+          loadData(selectedProductId, true)
           setToast({
             open: true,
             message: `Movimiento Kárdex ${record.correlativo} registrado (${record.diferencia >= 0 ? '+' : ''}${record.diferencia} ${record.uom_code}).`

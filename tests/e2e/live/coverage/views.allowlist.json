@@ -46,10 +46,6 @@
       "reason": "No seeded landed-cost document; list/create screens are covered."
     },
     {
-      "path": "/inventory/operations/receipts/:id",
-      "reason": "No seeded reception document; list/create screens are covered."
-    },
-    {
       "path": "/inventory/operations/transfers/:id",
       "reason": "No seeded transfer document; list/create screens are covered."
     },

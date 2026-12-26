@@ -36,11 +36,13 @@ import type {
 } from '@/types/inventoryDto'
 import {
   mapGqlTemplateToFrontend,
+  mapGqlStockMoveToFrontend,
   serializeCreateTemplateInput,
   serializeUpdateTemplateInput,
   serializeAdjustmentInput,
   generateIdempotencyKey
 } from '@/services/adapters/inventoryAdapter'
+import type { KardexVariantMeta } from '@/services/adapters/inventoryAdapter'
 import { fetchActiveBcvRate } from '@/services/bcvService'
 import { getWarehouseOperationOrders } from '@/services/inventory/operationOrdersService'
 import { buildProductTemplateWhereInput } from '@/services/inventoryWhere'
@@ -64,6 +66,7 @@ export {
   getWarehouseOperationOrderById,
   getWarehouseOperationOrders,
   createWarehouseOperationOrder,
+  scheduleWarehouseOperationOrder,
   validateWarehouseOperationOrder,
   cancelWarehouseOperationOrder
 } from './inventory/operationOrdersService'
@@ -168,12 +171,20 @@ export const getInventoryTemplateById = async (id: string): Promise<ProductTempl
 /**
  * Consulta de histórico de Kárdex transaccional para una variante de producto.
  */
-export const getVariantKardex = async (variantId: string): Promise<GqlStockMove[]> => {
+export const getVariantKardex = async (
+  variantId: string,
+  options?: { state?: 'DRAFT' | 'DONE' | 'CANCELLED'; take?: number; skip?: number }
+): Promise<GqlStockMove[]> => {
   try {
     const res = await executeGraphQL<{ kardex: GqlStockMove[] }>(
       GET_KARDEX_QUERY,
-      { variantId, take: 50, skip: 0 },
-      { timeoutMs: 4000 }
+      {
+        variantId,
+        state: options?.state,
+        take: options?.take ?? 50,
+        skip: options?.skip ?? 0
+      },
+      { timeoutMs: 5000 }
     )
 
     if (Array.isArray(res?.kardex)) {
@@ -472,11 +483,88 @@ export const deleteProductTemplate = async (id: string): Promise<void> => {
 // ==========================================
 // KARDEX & STOCK ADJUSTMENTS
 // ==========================================
-export const getStockMovements = async (productId?: string): Promise<StockMovement[]> => {
-  void productId
+const KARDEX_CONCURRENCY_LIMIT = 6
 
-  // El backend expone kardex por variante; no hay query de listado global de movimientos.
-  return []
+export const getStockMovements = async (
+  productId?: string,
+  templatesOverride?: ProductTemplate[]
+): Promise<StockMovement[]> => {
+  const templates = templatesOverride ?? (await getInventoryTemplates())
+
+  const filteredTemplates = templates.filter(template => {
+    if (template.productType === 'service') return false
+    if (productId && productId !== 'ALL' && template.id !== productId) return false
+
+    return true
+  })
+
+  const variantTargets: KardexVariantMeta[] = []
+  const seenVariantIds = new Set<string>()
+
+  filteredTemplates.forEach(template => {
+    template.variants.forEach(variant => {
+      if (seenVariantIds.has(variant.id)) return
+      seenVariantIds.add(variant.id)
+      variantTargets.push({
+        templateId: template.id,
+        templateName: template.name,
+        variantId: variant.id,
+        sku: variant.sku,
+        uomCode: template.uomCode || 'un'
+      })
+    })
+  })
+
+  if (variantTargets.length === 0) {
+    return []
+  }
+
+  const movements: StockMovement[] = []
+  let failedCount = 0
+  let lastError: unknown = null
+
+  for (let i = 0; i < variantTargets.length; i += KARDEX_CONCURRENCY_LIMIT) {
+    const batch = variantTargets.slice(i, i + KARDEX_CONCURRENCY_LIMIT)
+
+    const results = await Promise.allSettled(
+      batch.map(async meta => {
+        const res = await executeGraphQL<{ kardex: GqlStockMove[] }>(
+          GET_KARDEX_QUERY,
+          { variantId: meta.variantId, state: 'DONE', take: 50, skip: 0 },
+          { timeoutMs: 5000 }
+        )
+
+        const moves = Array.isArray(res?.kardex) ? res.kardex : []
+
+        return moves.map(move => mapGqlStockMoveToFrontend(move, meta))
+      })
+    )
+
+    results.forEach((result, index) => {
+      if (result.status === 'fulfilled') {
+        movements.push(...result.value)
+      } else {
+        failedCount += 1
+        lastError = result.reason
+        console.warn(
+          `[inventoryService] No se pudo cargar el Kárdex de la variante ${batch[index].variantId}:`,
+          result.reason
+        )
+      }
+    })
+  }
+
+  if (failedCount === variantTargets.length && lastError) {
+    throw lastError instanceof Error
+      ? lastError
+      : new Error('No se pudo consultar el historial de Kárdex desde el backend.')
+  }
+
+  return movements.sort((a, b) => {
+    const dateDiff = new Date(b.fecha).getTime() - new Date(a.fecha).getTime()
+
+    return dateDiff !== 0 ? dateDiff : b.id.localeCompare(a.id)
+  })
 }
 
 export const getStockAdjustments = async (): Promise<StockAdjustmentRecord[]> => {
@@ -537,16 +625,9 @@ export const applyStockAdjustment = async (input: {
 
   const defaultLoc = await resolveDefaultStockLocations()
 
-  let reasonGql: 'PHYSICAL_COUNT' | 'LOSS' | 'DAMAGE' | 'SCRAP' | 'INITIAL_LOAD' | 'CORRECTION' = 'PHYSICAL_COUNT'
-
-  if (input.motivo === 'ROTURA_MERMA') reasonGql = 'DAMAGE'
-  else if (input.motivo === 'CADUCIDAD') reasonGql = 'SCRAP'
-  else if (input.motivo === 'CONSUMO_INTERNO') reasonGql = 'LOSS'
-  else if (input.motivo === 'CORRECCION_SISTEMA') reasonGql = 'CORRECTION'
-
   const payload = serializeAdjustmentInput({
     locationId: defaultLoc.internalLocationId,
-    reason: reasonGql,
+    reason: input.motivo,
     lines: [{
       variantId: input.variante_id,
       countedQty: input.stock_contado
