@@ -14,6 +14,7 @@ import Typography from '@mui/material/Typography'
 
 import { PermissionMatrix } from './PermissionMatrix'
 import { translateApiError } from '@/utils/apiErrorTranslator'
+import { MAX_IAM_ARRAY_SIZE, exceedsIamArrayLimit, rolePermissionsLimitWarning } from '@/utils/iamInputLimits'
 import { computePermissionIds, isReduction } from '@/utils/rolePermissions'
 import type { ErpPermission, ErpRole } from '@/types/settingsTypes'
 
@@ -79,10 +80,18 @@ export const RoleEditorView: React.FC<Props> = ({
   const permissionsDisabled = submitting || !canSetPermissions || catalogLoading || Boolean(catalogError)
   const reduction = role !== null && isReduction(previousPermissionIds, selectedIds)
   const blockedByCatalog = permissions.length === 0 || Boolean(catalogError)
-  const saveDisabled = submitting || blockedByCatalog || (reduction && !confirmReduction)
+  const overPermissionLimit = exceedsIamArrayLimit(selectedIds.length)
+  const saveDisabled = submitting || blockedByCatalog || overPermissionLimit || (reduction && !confirmReduction)
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
+
+    if (overPermissionLimit) {
+      setFormError(rolePermissionsLimitWarning())
+
+      return
+    }
+
     setFormError('')
 
     if (!name.trim()) {
@@ -210,9 +219,15 @@ return
               Permisos por módulo
             </span>
             <span className='text-[11px] text-[#6B7280]'>
-              {selectedIds.length} permiso(s) seleccionado(s)
+              {selectedIds.length} permiso(s) seleccionado(s) · Máximo: {MAX_IAM_ARRAY_SIZE}
             </span>
           </div>
+
+          {overPermissionLimit && (
+            <Alert severity='warning' variant='standard' sx={{ borderRadius: '12px' }}>
+              {rolePermissionsLimitWarning()}
+            </Alert>
+          )}
 
           <PermissionMatrix
             permissions={permissions}
@@ -220,7 +235,11 @@ return
             loading={catalogLoading}
             disabled={permissionsDisabled}
             hasModule={hasModule}
-            onChange={setSelectedIds}
+            onChange={ids => {
+              setSelectedIds(ids)
+
+              if (formError === rolePermissionsLimitWarning()) setFormError('')
+            }}
           />
 
           {reduction && (

@@ -236,6 +236,22 @@ const ENGLISH_PATTERNS: ReadonlyArray<{
   {
     regex: /^([^,]+) must be a (?:valid ISO 8601 date string|Date instance)$/i,
     format: m => `El campo ${formatFieldLabel(m[1])} debe ser una fecha válida.`
+  },
+  {
+    regex: /^([^,]+) must contain no more than (\d+) elements$/i,
+    format: m => `El campo ${formatFieldLabel(m[1])} no debe contener más de ${m[2]} elementos.`
+  },
+  {
+    regex: /^([^,]+) must contain at least (\d+) elements$/i,
+    format: m => `El campo ${formatFieldLabel(m[1])} debe contener al menos ${m[2]} elementos.`
+  },
+  {
+    regex: /^All ([^,]+)'s elements must be unique$/i,
+    format: m => `Los elementos del campo ${formatFieldLabel(m[1])} deben ser únicos.`
+  },
+  {
+    regex: /^([^,]+) must match .+ regular expression$/i,
+    format: m => `El campo ${formatFieldLabel(m[1])} no tiene un formato válido.`
   }
 ]
 
@@ -267,8 +283,11 @@ const translateEnglishMessage = (rawMessage: string): string | null => {
 
   if (!trimmed) return null
 
+  const eachValuePrefix = /^each value in /i
+  const normalized = trimmed.replace(eachValuePrefix, '')
+
   for (const { regex, format } of ENGLISH_PATTERNS) {
-    const match = trimmed.match(regex)
+    const match = normalized.match(regex)
 
     if (match) {
       return format(match)
@@ -282,10 +301,12 @@ const translateEnglishMessage = (rawMessage: string): string | null => {
     let translatedAny = false
 
     for (const part of parts) {
+      const trimmedPart = part.trim()
+      const normalizedPart = trimmedPart.replace(eachValuePrefix, '')
       let matchedPart: string | null = null
 
       for (const { regex, format } of ENGLISH_PATTERNS) {
-        const match = part.trim().match(regex)
+        const match = normalizedPart.match(regex)
 
         if (match) {
           matchedPart = format(match)
@@ -294,7 +315,7 @@ const translateEnglishMessage = (rawMessage: string): string | null => {
         }
       }
 
-      translatedParts.push(matchedPart ?? part.trim())
+      translatedParts.push(matchedPart ?? trimmedPart)
     }
 
     if (translatedAny) {
