@@ -3,6 +3,7 @@ import { describe, it } from 'node:test'
 
 import {
   computePermissionIds,
+  formatModuleLabel,
   formatPermissionLabel,
   groupPermissionsByModule,
   isReduction,
@@ -101,5 +102,37 @@ describe('formatPermissionLabel', () => {
 
   it('falls back to a capitalized last segment', () => {
     assert.equal(formatPermissionLabel('module:entity:custom'), 'Custom')
+  })
+})
+
+describe('formatModuleLabel', () => {
+  it('returns Spanish labels for all canonical module keys', () => {
+    assert.equal(formatModuleLabel('INVENTORY'), 'Inventario')
+    assert.equal(formatModuleLabel('ACCOUNTING'), 'Contabilidad')
+    assert.equal(formatModuleLabel('SALES'), 'Ventas')
+    assert.equal(formatModuleLabel('PURCHASES'), 'Compras')
+    assert.equal(formatModuleLabel('CONTACTS'), 'Contactos')
+    assert.equal(formatModuleLabel('POS'), 'Punto de Venta (POS)')
+    assert.equal(formatModuleLabel('IAM'), 'Usuarios y Roles')
+    assert.equal(formatModuleLabel('CASH_REGISTER'), 'Caja')
+    assert.equal(formatModuleLabel('BCV'), 'Monedas y Tasas BCV')
+    assert.equal(formatModuleLabel('SETTINGS'), 'Configuración')
+  })
+
+  it('normalizes lowercase and padded module keys', () => {
+    assert.equal(formatModuleLabel('inventory'), 'Inventario')
+    assert.equal(formatModuleLabel(' inventory '), 'Inventario')
+    assert.equal(formatModuleLabel(' pos '), 'Punto de Venta (POS)')
+  })
+
+  it('returns title-cased labels for unknown module keys', () => {
+    assert.equal(formatModuleLabel('CUSTOM_REPORTS'), 'Custom Reports')
+    assert.equal(formatModuleLabel('PAYROLL'), 'Payroll')
+    assert.equal(formatModuleLabel('multi-word_key'), 'Multi Word Key')
+  })
+
+  it('returns an empty label for empty or whitespace-only input', () => {
+    assert.equal(formatModuleLabel(''), '')
+    assert.equal(formatModuleLabel('   '), '')
   })
 })

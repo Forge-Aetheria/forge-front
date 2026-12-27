@@ -14,6 +14,7 @@ import CustomChip from '@core/components/mui/Chip'
 
 import {
   computePermissionIds,
+  formatModuleLabel,
   formatPermissionLabel,
   groupPermissionsByModule,
   moduleSelectionState,
@@ -130,7 +131,7 @@ export const PermissionMatrix: React.FC<Props> = ({
                   }
                   label={
                     <span className='font-bold text-sm text-[#1E1B2E]'>
-                      {group.module}
+                      {formatModuleLabel(group.module)}
                       <span className='ml-2 text-[11px] font-normal text-[#6B7280]'>
                         ({group.permissions.filter(permission => selected.has(permission.id)).length}/
                         {group.permissions.length})

@@ -117,3 +117,32 @@ export const formatPermissionLabel = (action: string): string => {
   return verb.length > 0 ? `${verb.charAt(0).toUpperCase()}${verb.slice(1)}` : String(action)
 }
 
+export const MODULE_LABELS: Record<string, string> = {
+  INVENTORY: 'Inventario',
+  ACCOUNTING: 'Contabilidad',
+  SALES: 'Ventas',
+  PURCHASES: 'Compras',
+  CONTACTS: 'Contactos',
+  POS: 'Punto de Venta (POS)',
+  IAM: 'Usuarios y Roles',
+  CASH_REGISTER: 'Caja',
+  BCV: 'Monedas y Tasas BCV',
+  SETTINGS: 'Configuración'
+}
+
+export const formatModuleLabel = (module: string): string => {
+  const trimmed = module.trim()
+
+  if (!trimmed) return ''
+
+  const label = MODULE_LABELS[trimmed.toUpperCase()]
+
+  if (label) return label
+
+  return trimmed
+    .split(/[_\s-]+/)
+    .filter(Boolean)
+    .map(token => token.toLowerCase().replace(/^./u, first => first.toUpperCase()))
+    .join(' ')
+}
+
