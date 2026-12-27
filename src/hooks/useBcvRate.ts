@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useState } from 'react'
 
-import { fetchActiveBcvRate, fetchBcvSyncStatus } from '@/services/bcvService'
+import {
+  fetchActiveBcvRate,
+  fetchBcvSyncStatus,
+  subscribeBcvRateInvalidation
+} from '@/services/bcvService'
 
 export interface BcvRateInfo {
   rate: number
@@ -77,6 +81,8 @@ export const useBcvRateInfo = (): BcvRateInfo => {
   }, [request])
 
   const refresh = useCallback(() => setRequest(value => value + 1), [])
+
+  useEffect(() => subscribeBcvRateInvalidation(refresh), [refresh])
 
   return { ...state, refresh }
 }

@@ -1,6 +1,9 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
+
+import { Controller, useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
@@ -17,7 +20,16 @@ import CircularProgress from '@mui/material/CircularProgress'
 import CustomChip from '@core/components/mui/Chip'
 
 import { BcvAuditHistoryTable } from '../components/BcvAuditHistoryTable'
+import {
+  bcvManualRateSchema,
+  type BcvManualRateFormValues
+} from '../schemas/bcvManualRateSchema'
 import { formatDateTime } from '@/utils/dateFormatter'
+import {
+  getNumericInputProps,
+  handleNumericKeyDown,
+  sanitizeNumericValue
+} from '@/utils/numericInput'
 import type { BcvRateConfig } from '@/types/settingsTypes'
 
 interface Props {
@@ -39,11 +51,29 @@ export const BcvSettingsTab: React.FC<Props> = ({
   const isStale = Boolean(syncStatus?.stale)
   const isFallback = Boolean(bcvConfig.isFallback)
   const sourceLabel = bcvConfig.fuenteOficial || 'BCV'
-  const [manualRate, setManualRate] = useState(bcvConfig.tasaActiva.toString())
-  const [motivo, setMotivo] = useState('')
-  const [saving, setSaving] = useState(false)
+
   const [toggling, setToggling] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
+
+  const {
+    control,
+    handleSubmit,
+    reset,
+    setValue,
+    formState: { errors, isSubmitting, dirtyFields }
+  } = useForm<BcvManualRateFormValues>({
+    resolver: zodResolver(bcvManualRateSchema),
+    defaultValues: {
+      manualRate: bcvConfig.tasaActiva > 0 ? bcvConfig.tasaActiva.toString() : '',
+      motivo: ''
+    }
+  })
+
+  useEffect(() => {
+    if (!dirtyFields.manualRate && bcvConfig.tasaActiva > 0) {
+      setValue('manualRate', bcvConfig.tasaActiva.toString(), { shouldDirty: false })
+    }
+  }, [bcvConfig.tasaActiva, dirtyFields.manualRate, setValue])
 
   const handleRefresh = async () => {
     setRefreshing(true)
@@ -67,21 +97,14 @@ export const BcvSettingsTab: React.FC<Props> = ({
     }
   }
 
-  const handleSaveManualRate = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const onSubmitManualRate = async (values: BcvManualRateFormValues) => {
+    const parsedRate = Number(values.manualRate)
 
-    const num = parseFloat(manualRate)
-
-    if (isNaN(num) || num <= 0) return
-
-    setSaving(true)
-
-    try {
-      await onUpdateRate(num, 'MANUAL', motivo.trim() || 'Ajuste manual administrativo')
-      setMotivo('')
-    } finally {
-      setSaving(false)
-    }
+    await onUpdateRate(parsedRate, 'MANUAL', values.motivo.trim())
+    reset({
+      manualRate: parsedRate.toString(),
+      motivo: ''
+    })
   }
 
   return (
@@ -110,13 +133,13 @@ export const BcvSettingsTab: React.FC<Props> = ({
                 <CustomChip
                   size='small'
                   variant='tonal'
-                  color={jobDisabled ? 'secondary' : isAuto ? 'info' : 'warning'}
+                  color={!isAuto ? 'success' : jobDisabled ? 'secondary' : 'info'}
                   label={
-                    jobDisabled
-                      ? 'Sincronización deshabilitada'
-                      : isAuto
-                        ? 'Programada'
-                        : 'Modo Manual'
+                    !isAuto
+                      ? 'Modo Manual Activo'
+                      : jobDisabled
+                        ? 'Sincronización deshabilitada'
+                        : 'Programada'
                   }
                 />
               </div>
@@ -202,21 +225,40 @@ export const BcvSettingsTab: React.FC<Props> = ({
                   </span>
                 </div>
 
-                <FormControlLabel
-                  control={
-                    <Switch
-                      checked={isAuto}
-                      onChange={handleToggle}
-                      disabled={toggling}
+                <div className='flex items-center gap-2'>
+                  {toggling && (
+                    <CircularProgress
+                      size={16}
                       color='primary'
+                      aria-label='Cambiando modo de actualización cambiaria'
                     />
-                  }
-                  label={
-                    <span className='text-xs font-semibold text-[#1E1B2E]'>
-                      {isAuto ? 'Sincronización Automática (7:00 AM)' : 'Modo Manual Habilitado'}
-                    </span>
-                  }
-                />
+                  )}
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        checked={isAuto}
+                        onChange={handleToggle}
+                        disabled={toggling}
+                        color='primary'
+                      />
+                    }
+                    label={
+                      isAuto ? (
+                        <span className='text-xs font-semibold text-[#1E1B2E]'>
+                          Sincronización Automática (7:00 AM)
+                        </span>
+                      ) : (
+                        <CustomChip
+                          size='small'
+                          color='success'
+                          variant='tonal'
+                          icon={<i className='tabler-circle-check text-sm' />}
+                          label='Modo Manual Habilitado'
+                        />
+                      )
+                    }
+                  />
+                </div>
               </div>
 
               {isAuto ? (
@@ -246,32 +288,57 @@ export const BcvSettingsTab: React.FC<Props> = ({
                   </div>
                 </div>
               ) : (
-                <form onSubmit={handleSaveManualRate} className='flex flex-col gap-3 my-auto'>
+                <form
+                  noValidate
+                  onSubmit={handleSubmit(onSubmitManualRate)}
+                  className='flex flex-col gap-3 my-auto'
+                >
                   <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
-                    <TextField
-                      size='small'
-                      label='Nueva Tasa Manual (VES/USD)'
-                      type='number'
-                      value={manualRate}
-                      onChange={e => setManualRate(e.target.value)}
-                      required
-                      inputProps={{ step: '0.01', min: '1' }}
-                      sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px', backgroundColor: '#FAFAFC' } }}
-                      slotProps={{
-                        input: {
-                          endAdornment: <InputAdornment position='end'>Bs.</InputAdornment>
-                        }
-                      }}
+                    <Controller
+                      name='manualRate'
+                      control={control}
+                      render={({ field }) => (
+                        <TextField
+                          {...field}
+                          size='small'
+                          label='Nueva Tasa Manual (VES/USD)'
+                          type='text'
+                          onKeyDown={e => handleNumericKeyDown(e, { allowDecimal: true })}
+                          onChange={e =>
+                            field.onChange(
+                              sanitizeNumericValue(e.target.value, {
+                                allowDecimal: true,
+                                maxDecimals: 4
+                              })
+                            )
+                          }
+                          error={Boolean(errors.manualRate)}
+                          helperText={errors.manualRate?.message}
+                          sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px', backgroundColor: '#FAFAFC' } }}
+                          slotProps={{
+                            htmlInput: getNumericInputProps({ allowDecimal: true }),
+                            input: {
+                              endAdornment: <InputAdornment position='end'>Bs.</InputAdornment>
+                            }
+                          }}
+                        />
+                      )}
                     />
 
-                    <TextField
-                      size='small'
-                      label='Motivo del Ajuste'
-                      placeholder='Ej. Cierre de fin de semana / Caída BCV'
-                      value={motivo}
-                      onChange={e => setMotivo(e.target.value)}
-                      required
-                      sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px', backgroundColor: '#FAFAFC' } }}
+                    <Controller
+                      name='motivo'
+                      control={control}
+                      render={({ field }) => (
+                        <TextField
+                          {...field}
+                          size='small'
+                          label='Motivo del Ajuste'
+                          placeholder='Ej. Cierre de fin de semana / Caída BCV'
+                          error={Boolean(errors.motivo)}
+                          helperText={errors.motivo?.message}
+                          sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px', backgroundColor: '#FAFAFC' } }}
+                        />
+                      )}
                     />
                   </div>
 
@@ -279,8 +346,14 @@ export const BcvSettingsTab: React.FC<Props> = ({
                     <Button
                       type='submit'
                       variant='contained'
-                      disabled={saving}
-                      startIcon={saving ? <CircularProgress size={16} color='inherit' /> : <i className='tabler-device-floppy' />}
+                      disabled={isSubmitting}
+                      startIcon={
+                        isSubmitting ? (
+                          <CircularProgress size={16} color='inherit' />
+                        ) : (
+                          <i className='tabler-device-floppy' />
+                        )
+                      }
                       sx={{
                         borderRadius: '9999px',
                         backgroundColor: '#6C5CE7',
@@ -292,7 +365,7 @@ export const BcvSettingsTab: React.FC<Props> = ({
                         '&:hover': { backgroundColor: '#5B4CDB' }
                       }}
                     >
-                      {saving ? 'Aplicando...' : 'Aplicar'}
+                      {isSubmitting ? 'Aplicando...' : 'Aplicar'}
                     </Button>
                   </div>
                 </form>
