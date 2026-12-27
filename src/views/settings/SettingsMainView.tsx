@@ -23,6 +23,7 @@ import {
   ErpUserRefreshError,
   settingsService
 } from '@/services/settingsService'
+import { translateApiError } from '@/utils/apiErrorTranslator'
 
 import { CompanySettingsTab } from './tabs/CompanySettingsTab'
 import { BcvSettingsTab } from './tabs/BcvSettingsTab'
@@ -148,8 +149,12 @@ const SettingsMainView: React.FC = () => {
 
       setCompany(updated)
       setToast({ open: true, message: 'Datos de la empresa actualizados exitosamente.', severity: 'success' })
-    } catch (err: any) {
-      setToast({ open: true, message: err?.message || 'Error al guardar datos de empresa.', severity: 'error' })
+    } catch (err: unknown) {
+      setToast({
+        open: true,
+        message: translateApiError(err, 'Error al guardar datos de empresa.'),
+        severity: 'error'
+      })
     }
   }
 
@@ -165,8 +170,12 @@ const SettingsMainView: React.FC = () => {
 
       setBcvConfig(updated)
       setToast({ open: true, message: `Tasa BCV fijada en ${tasa.toFixed(2)} Bs/USD.`, severity: 'success' })
-    } catch (err: any) {
-      setToast({ open: true, message: err?.message || 'Error al actualizar tasa BCV.', severity: 'error' })
+    } catch (err: unknown) {
+      setToast({
+        open: true,
+        message: translateApiError(err, 'Error al actualizar tasa BCV.'),
+        severity: 'error'
+      })
     }
   }
 
@@ -176,8 +185,12 @@ const SettingsMainView: React.FC = () => {
 
       setBcvConfig(updated)
       setToast({ open: true, message: 'Tasa oficial BCV actualizada.', severity: 'success' })
-    } catch (err: any) {
-      setToast({ open: true, message: err?.message || 'No se pudo actualizar la tasa BCV.', severity: 'error' })
+    } catch (err: unknown) {
+      setToast({
+        open: true,
+        message: translateApiError(err, 'No se pudo actualizar la tasa BCV.'),
+        severity: 'error'
+      })
     }
   }
 
@@ -194,8 +207,12 @@ const SettingsMainView: React.FC = () => {
           : 'Modo manual activado para sobreescritura.',
         severity: 'info'
       })
-    } catch (err: any) {
-      setToast({ open: true, message: err?.message || 'Error al cambiar modo BCV.', severity: 'error' })
+    } catch (err: unknown) {
+      setToast({
+        open: true,
+        message: translateApiError(err, 'Error al cambiar modo BCV.'),
+        severity: 'error'
+      })
     }
   }
 
@@ -221,8 +238,12 @@ const SettingsMainView: React.FC = () => {
 
       setErpUsers(freshUsers)
       setToast({ open: true, message: `Usuario ${data.nombre} creado exitosamente.`, severity: 'success' })
-    } catch (err: any) {
-      setToast({ open: true, message: err?.message || 'Error al crear usuario.', severity: 'error' })
+    } catch (err: unknown) {
+      setToast({
+        open: true,
+        message: translateApiError(err, 'Error al crear usuario.'),
+        severity: 'error'
+      })
       throw err
     }
   }
@@ -255,9 +276,13 @@ const SettingsMainView: React.FC = () => {
         : 'Usuario actualizado exitosamente.'
 
       setToast({ open: true, message: successMsg, severity: 'success' })
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (err instanceof ErpUserRefreshError) {
-        setToast({ open: true, message: err.message, severity: 'warning' })
+        setToast({
+          open: true,
+          message: translateApiError(err, 'El usuario se actualizó, pero no se pudo recargar la lista.'),
+          severity: 'warning'
+        })
 
         try {
           const freshUsers = await settingsService.getErpUsers()
@@ -269,11 +294,15 @@ const SettingsMainView: React.FC = () => {
       } else if (err instanceof ErpUserPartialUpdateError) {
         setToast({
           open: true,
-          message: err.message,
+          message: translateApiError(err, 'Error parcial al actualizar usuario.'),
           severity: 'error'
         })
       } else {
-        setToast({ open: true, message: err?.message || 'Error al actualizar usuario.', severity: 'error' })
+        setToast({
+          open: true,
+          message: translateApiError(err, 'Error al actualizar usuario.'),
+          severity: 'error'
+        })
       }
 
       throw err
@@ -291,8 +320,12 @@ const SettingsMainView: React.FC = () => {
         message: `Estado de ${updated.nombre} cambiado a ${updated.estado}.`,
         severity: updated.estado === 'ACTIVO' ? 'success' : 'warning'
       })
-    } catch (err: any) {
-      setToast({ open: true, message: err?.message || 'Error al cambiar estado.', severity: 'error' })
+    } catch (err: unknown) {
+      setToast({
+        open: true,
+        message: translateApiError(err, 'Error al cambiar estado.'),
+        severity: 'error'
+      })
     }
   }
 
@@ -303,8 +336,12 @@ const SettingsMainView: React.FC = () => {
 
       setFiscalRules(updated)
       setToast({ open: true, message: 'Reglas fiscales guardadas correctamente.', severity: 'success' })
-    } catch (err: any) {
-      setToast({ open: true, message: err?.message || 'Error al guardar reglas fiscales.', severity: 'error' })
+    } catch (err: unknown) {
+      setToast({
+        open: true,
+        message: translateApiError(err, 'Error al guardar reglas fiscales.'),
+        severity: 'error'
+      })
     }
   }
 

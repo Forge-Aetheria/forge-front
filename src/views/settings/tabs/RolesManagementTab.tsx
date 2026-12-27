@@ -18,6 +18,7 @@ import Typography from '@mui/material/Typography'
 import CustomChip from '@core/components/mui/Chip'
 
 import { RoleEditorView, type RoleSaveData } from '../components/RoleEditorView'
+import { translateApiError } from '@/utils/apiErrorTranslator'
 import type { ErpPermission, ErpRole } from '@/types/settingsTypes'
 
 interface Props {
@@ -87,7 +88,7 @@ export const RolesManagementTab: React.FC<Props> = ({
       await onDelete(roleToDelete)
       setRoleToDelete(null)
     } catch (error: unknown) {
-      setDeleteError(error instanceof Error ? error.message : 'No se pudo eliminar el rol.')
+      setDeleteError(translateApiError(error, 'No se pudo eliminar el rol.'))
     } finally {
       setDeleting(false)
     }
