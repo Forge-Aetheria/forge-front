@@ -370,9 +370,6 @@ export const settingsService = {
     )
 
     const savedRate = Number(saved.upsertExchangeRate.rate)
-
-    invalidateActiveBcvRateCache()
-
     const current = await this.getBcvSettings()
 
     const entry: BcvRateAuditEntry = {
@@ -384,12 +381,16 @@ export const settingsService = {
       motivo: reason
     }
 
-    return this.updateBcvSettings({
+    const updated = await this.updateBcvSettings({
       tasaActiva: savedRate,
       ultimaSincronizacion: saved.upsertExchangeRate.updatedAt,
       modoActualizacion: mode,
       historial: [entry, ...(current.historial || [])].slice(0, 50)
     })
+
+    invalidateActiveBcvRateCache()
+
+    return updated
   },
 
   async toggleBcvAutoMode(

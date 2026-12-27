@@ -22,6 +22,7 @@ const STATUS_CACHE_TTL_MS = 30_000
 let cachedRate: { at: number; result: BcvRateResult } | null = null
 let inFlightRate: Promise<BcvRateResult> | null = null
 let cachedStatus: { at: number; status: BcvSyncStatus | null } | null = null
+const invalidationListeners = new Set<() => void>()
 
 export interface BcvRateError {
   code: string
@@ -125,10 +126,26 @@ const resolveActiveBcvRate = async (): Promise<BcvRateResult> => {
   return { ok: false, error: backendError }
 }
 
+export const subscribeBcvRateInvalidation = (listener: () => void): (() => void) => {
+  invalidationListeners.add(listener)
+
+  return () => {
+    invalidationListeners.delete(listener)
+  }
+}
+
 export const invalidateActiveBcvRateCache = (): void => {
   cachedRate = null
   inFlightRate = null
   cachedStatus = null
+
+  invalidationListeners.forEach(listener => {
+    try {
+      listener()
+    } catch {
+      // Isolate listener errors so other BCV subscribers still update.
+    }
+  })
 }
 
 /**
