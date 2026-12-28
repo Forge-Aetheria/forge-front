@@ -47,6 +47,20 @@ describe('apiErrorTranslator (TICK-112)', () => {
     )
   })
 
+  it('uses the canonical Spanish message for BCV provider failures', () => {
+    const code = 'BCV_PROVIDER_UNAVAILABLE'
+    const expected = 'No se pudo obtener la tasa oficial del BCV. Inténtalo de nuevo más tarde.'
+
+    assert.equal(translateApiError({ code, message: 'Provider transport timed out' }), expected)
+    assert.equal(
+      translateApiError({
+        message: 'Unexpected status from upstream rate provider',
+        extensions: { code }
+      }),
+      expected
+    )
+  })
+
   it('always masks 5xx / INTERNAL_SERVER_ERROR payloads and strips Prisma/SQL leaks', () => {
     console.error = () => {}
 

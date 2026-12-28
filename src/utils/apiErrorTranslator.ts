@@ -30,6 +30,7 @@ const MASKED_UNAVAILABLE_CODES = new Set<string>([
 const ALWAYS_MAPPED_CODES = new Set<string>([
   'GRAPHQL_VALIDATION_FAILED',
   'GRAPHQL_PARSE_FAILED',
+  'BCV_PROVIDER_UNAVAILABLE',
   'TIMEOUT_ERROR',
   'NETWORK_ERROR'
 ])
@@ -64,6 +65,7 @@ const CODE_MESSAGES: Record<string, string> = {
   PASSWORD_REUSE: 'La nueva contraseña debe ser diferente a la actual.',
   AVATAR_INVALID: 'La imagen seleccionada no es válida o supera el tamaño permitido.',
   TENANT_SLUG_TAKEN: 'El identificador de empresa ya está en uso.',
+  BCV_PROVIDER_UNAVAILABLE: 'No se pudo obtener la tasa oficial del BCV. Inténtalo de nuevo más tarde.',
   AUTH_PROVIDER_UNAVAILABLE: 'El servicio de autenticación no está disponible temporalmente. Inténtalo más tarde.',
   PLATFORM_ELEVATION_REQUIRED: 'Esta acción requiere verificación adicional de administrador.',
   PLATFORM_ELEVATION_EXPIRED: 'La sesión elevada expiró. Vuelve a confirmar tu PIN.',
