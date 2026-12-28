@@ -38,13 +38,15 @@ export const authHandlers = [
         me: {
           id: testStore.currentUser.id,
           email: testStore.currentUser.email,
-          nombre: testStore.currentUser.nombre,
-          telefono: testStore.currentUser.telefono,
-          avatarUrl: testStore.currentUser.avatarUrl,
-          rol: testStore.currentUser.rol,
+          name: testStore.currentUser.nombre,
+          phone: testStore.currentUser.telefono ?? null,
+          avatarUrl: testStore.currentUser.avatarUrl ?? null,
+          role: testStore.currentUser.rol,
+          roles: [testStore.currentUser.rol],
           tenantId: testStore.currentUser.tenantId,
           tenantName: testStore.currentUser.tenantName,
-          status: 'ACTIVO',
+          tenantSlug: 'forge-demo',
+          lastLoginAt: null,
           createdAt: '2026-01-01T00:00:00.000Z'
         }
       }
