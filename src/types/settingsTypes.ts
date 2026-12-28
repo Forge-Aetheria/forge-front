@@ -180,7 +180,6 @@ export interface CreateUserInput {
 
   /** Explicit role selected in the create form; sent as `roleIds: [initialRoleId]`. */
   initialRoleId: string
-  passwordInicial: string
   estado?: UserAccountStatus
 }
 
@@ -191,7 +190,6 @@ export interface UpdateUserInput {
   /** Complete next role set. The service diffs it against the persisted assignments. */
   roleIds: string[]
   estado: UserAccountStatus
-  password?: string
 }
 
 // 5. Fiscalidad y Reglas Comerciales (Regla R4 & R6)

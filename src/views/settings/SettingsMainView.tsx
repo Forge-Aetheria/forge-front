@@ -222,7 +222,6 @@ const SettingsMainView: React.FC = () => {
     email: string
     telefono?: string
     initialRoleId: string
-    passwordInicial?: string
     estado?: UserAccountStatus
   }) => {
     try {
@@ -231,7 +230,6 @@ const SettingsMainView: React.FC = () => {
         email: data.email,
         telefono: data.telefono,
         initialRoleId: data.initialRoleId,
-        passwordInicial: data.passwordInicial || '123456',
         estado: data.estado
       })
       const freshUsers = await settingsService.getErpUsers()
@@ -256,7 +254,6 @@ const SettingsMainView: React.FC = () => {
       telefono?: string
       roleIds: string[]
       estado: UserAccountStatus
-      password?: string
     }
   ) => {
     try {
@@ -264,18 +261,13 @@ const SettingsMainView: React.FC = () => {
         nombre: data.nombre,
         telefono: data.telefono,
         roleIds: data.roleIds,
-        estado: data.estado,
-        password: data.password
+        estado: data.estado
       })
       const freshUsers = await settingsService.getErpUsers()
 
       setErpUsers(freshUsers)
 
-      const successMsg = data.password
-        ? 'Usuario y contraseña actualizados exitosamente.'
-        : 'Usuario actualizado exitosamente.'
-
-      setToast({ open: true, message: successMsg, severity: 'success' })
+      setToast({ open: true, message: 'Usuario actualizado exitosamente.', severity: 'success' })
     } catch (err: unknown) {
       if (err instanceof ErpUserRefreshError) {
         setToast({

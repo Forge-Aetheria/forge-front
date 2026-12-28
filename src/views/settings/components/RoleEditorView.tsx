@@ -2,6 +2,9 @@
 
 import React, { useEffect, useMemo, useState } from 'react'
 
+import { Controller, useForm, useWatch } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
@@ -13,6 +16,7 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 
 import { PermissionMatrix } from './PermissionMatrix'
+import { roleFormSchema, type RoleFormValues } from '../schemas/roleFormSchema'
 import { translateApiError } from '@/utils/apiErrorTranslator'
 import { MAX_IAM_ARRAY_SIZE, exceedsIamArrayLimit, rolePermissionsLimitWarning } from '@/utils/iamInputLimits'
 import { computePermissionIds, isReduction } from '@/utils/rolePermissions'
@@ -54,9 +58,18 @@ export const RoleEditorView: React.FC<Props> = ({
   onSave,
   onError
 }) => {
-  const [name, setName] = useState('')
-  const [description, setDescription] = useState('')
-  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const {
+    control,
+    handleSubmit,
+    reset,
+    formState: { errors }
+  } = useForm<RoleFormValues>({
+    resolver: zodResolver(roleFormSchema),
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
+    defaultValues: { name: '', description: '', permissionIds: [] }
+  })
+
   const [confirmReduction, setConfirmReduction] = useState(false)
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -67,14 +80,17 @@ export const RoleEditorView: React.FC<Props> = ({
   )
 
   useEffect(() => {
-    setName(role?.name ?? '')
-    setDescription(role?.description ?? '')
-    setSelectedIds(previousPermissionIds)
+    reset({
+      name: role?.name ?? '',
+      description: role?.description ?? '',
+      permissionIds: previousPermissionIds
+    })
     setConfirmReduction(false)
     setFormError('')
-    setSubmitting(false)
-  }, [role, previousPermissionIds])
+  }, [role, previousPermissionIds, reset])
 
+  const selectedIds = useWatch({ control, name: 'permissionIds' })
+  const permissionIdError = errors.permissionIds?.find?.(error => error?.message)?.message
   const isSystem = Boolean(role?.isSystem)
   const nameDisabled = submitting || isSystem || (!role && !canUpdate)
   const permissionsDisabled = submitting || !canSetPermissions || catalogLoading || Boolean(catalogError)
@@ -83,27 +99,15 @@ export const RoleEditorView: React.FC<Props> = ({
   const overPermissionLimit = exceedsIamArrayLimit(selectedIds.length)
   const saveDisabled = submitting || blockedByCatalog || overPermissionLimit || (reduction && !confirmReduction)
 
-  const handleSubmit = async (event: React.FormEvent) => {
-    event.preventDefault()
-
-    if (overPermissionLimit) {
-      setFormError(rolePermissionsLimitWarning())
-
-      return
-    }
+  const submitRole = async (values: RoleFormValues) => {
+    if (submitting || blockedByCatalog || overPermissionLimit) return
 
     setFormError('')
 
-    if (!name.trim()) {
-      setFormError('El nombre del rol es obligatorio.')
-      
-return
-    }
-
     if (reduction && !confirmReduction) {
       setFormError('Confirme que desea reducir los permisos del rol.')
-      
-return
+
+      return
     }
 
     setSubmitting(true)
@@ -111,9 +115,9 @@ return
     try {
       await onSave({
         id: role?.id,
-        name: name.trim(),
-        description: description.trim() || undefined,
-        permissionIds: computePermissionIds(new Set(selectedIds)),
+        name: values.name,
+        description: values.description || undefined,
+        permissionIds: computePermissionIds(new Set(values.permissionIds)),
         previousPermissionIds,
         confirmReplace: reduction,
         expectedUpdatedAt: role?.updatedAt
@@ -144,6 +148,7 @@ return
         <div className='flex items-center gap-3'>
           <Button
             onClick={onCancel}
+            disabled={submitting}
             startIcon={<i className='tabler-arrow-left text-base' />}
             sx={{
               borderRadius: '9999px',
@@ -166,7 +171,7 @@ return
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className='flex flex-col gap-4'>
+        <form noValidate onSubmit={handleSubmit(submitRole)} className='flex flex-col gap-4'>
           {formError && (
             <Alert severity='error' variant='standard' onClose={() => setFormError('')} sx={{ borderRadius: '12px' }}>
               {formError}
@@ -186,30 +191,45 @@ return
           )}
 
           <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-            <TextField
-              size='small'
-              label='Nombre del rol'
-              placeholder='Ej. Supervisor de inventario'
-              value={name}
-              onChange={event => setName(event.target.value)}
-              required
-              fullWidth
-              disabled={nameDisabled}
-              helperText={isSystem ? 'El nombre de un rol del sistema no se puede modificar.' : undefined}
-              sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px', backgroundColor: nameDisabled ? '#F4F3F8' : '#FAFAFC' } }}
+            <Controller
+              name='name'
+              control={control}
+              render={({ field: { ref, ...field }, fieldState: { error } }) => (
+                <TextField
+                  {...field}
+                  inputRef={ref}
+                  size='small'
+                  label='Nombre del rol'
+                  placeholder='Ej. Supervisor de inventario'
+                  fullWidth
+                  disabled={nameDisabled}
+                  error={Boolean(error)}
+                  helperText={error?.message ?? (isSystem ? 'El nombre de un rol del sistema no se puede modificar.' : undefined)}
+                  sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px', backgroundColor: nameDisabled ? '#F4F3F8' : '#FAFAFC' } }}
+                />
+              )}
             />
 
-            <TextField
-              size='small'
-              label='Descripción (opcional)'
-              placeholder='Responsabilidades del rol'
-              value={description}
-              onChange={event => setDescription(event.target.value)}
-              fullWidth
-              multiline
-              minRows={1}
-              disabled={submitting}
-              sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px', backgroundColor: '#FAFAFC' } }}
+            <Controller
+              name='description'
+              control={control}
+              render={({ field: { ref, ...field }, fieldState: { error } }) => (
+                <TextField
+                  {...field}
+                  value={field.value ?? ''}
+                  inputRef={ref}
+                  size='small'
+                  label='Descripción (opcional)'
+                  placeholder='Responsabilidades del rol'
+                  fullWidth
+                  multiline
+                  minRows={1}
+                  disabled={submitting}
+                  error={Boolean(error)}
+                  helperText={error?.message}
+                  sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px', backgroundColor: '#FAFAFC' } }}
+                />
+              )}
             />
           </div>
 
@@ -229,16 +249,32 @@ return
             </Alert>
           )}
 
-          <PermissionMatrix
-            permissions={permissions}
-            selectedIds={selectedIds}
-            loading={catalogLoading}
-            disabled={permissionsDisabled}
-            hasModule={hasModule}
-            onChange={ids => {
-              setSelectedIds(ids)
+          <Controller
+            name='permissionIds'
+            control={control}
+            render={({ field, fieldState: { error } }) => {
+              const message = permissionIdError ?? error?.message
 
-              if (formError === rolePermissionsLimitWarning()) setFormError('')
+              return (
+                <>
+                  {!overPermissionLimit && message && (
+                    <Alert severity='error' variant='standard' sx={{ borderRadius: '12px' }}>
+                      {message}
+                    </Alert>
+                  )}
+                  <PermissionMatrix
+                    permissions={permissions}
+                    selectedIds={field.value}
+                    loading={catalogLoading}
+                    disabled={permissionsDisabled}
+                    hasModule={hasModule}
+                    onChange={ids => {
+                      field.onChange(ids)
+                      setConfirmReduction(false)
+                    }}
+                  />
+                </>
+              )
             }}
           />
 
