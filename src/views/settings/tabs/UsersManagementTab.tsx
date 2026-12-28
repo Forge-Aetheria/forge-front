@@ -8,6 +8,12 @@ import Typography from '@mui/material/Typography'
 import TextField from '@mui/material/TextField'
 import Button from '@mui/material/Button'
 import Avatar from '@mui/material/Avatar'
+import CircularProgress from '@mui/material/CircularProgress'
+import Dialog from '@mui/material/Dialog'
+import DialogActions from '@mui/material/DialogActions'
+import DialogContent from '@mui/material/DialogContent'
+import DialogContentText from '@mui/material/DialogContentText'
+import DialogTitle from '@mui/material/DialogTitle'
 
 import IconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
@@ -30,7 +36,6 @@ interface Props {
     email: string
     telefono?: string
     initialRoleId: string
-    passwordInicial?: string
     estado?: UserAccountStatus
   }) => Promise<void>
   onUpdateUser: (
@@ -40,7 +45,6 @@ interface Props {
       telefono?: string
       roleIds: string[]
       estado: UserAccountStatus
-      password?: string
     }
   ) => Promise<void>
   onToggleStatus: (id: string) => Promise<void>
@@ -57,7 +61,6 @@ const ROLE_CONFIG: Record<SystemRole, { label: string; color: 'primary' | 'info'
 
 export const UsersManagementTab: React.FC<Props> = ({
   users,
-  isAdmin = true,
   currentUserId,
   canAssignRoles = true,
   onCreateUser,
@@ -67,6 +70,8 @@ export const UsersManagementTab: React.FC<Props> = ({
   const [search, setSearch] = useState('')
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [selectedUser, setSelectedUser] = useState<ErpUser | null>(null)
+  const [pendingStatusToggle, setPendingStatusToggle] = useState<ErpUser | null>(null)
+  const [togglingUserId, setTogglingUserId] = useState<string | null>(null)
 
   const filteredUsers = useMemo(() => {
     if (!search.trim()) return users
@@ -109,8 +114,7 @@ export const UsersManagementTab: React.FC<Props> = ({
         nombre: data.nombre,
         telefono: data.telefono,
         roleIds: data.roleIds,
-        estado: data.estado,
-        password: data.password
+        estado: data.estado
       })
     } else {
       const initialRoleId = data.initialRoleId || data.roleIds[0]
@@ -124,11 +128,30 @@ export const UsersManagementTab: React.FC<Props> = ({
         email: data.email,
         telefono: data.telefono,
         initialRoleId,
-        passwordInicial: data.passwordInicial,
         estado: data.estado
       })
     }
   }
+
+  const confirmStatusToggle = async () => {
+    if (!pendingStatusToggle || togglingUserId !== null) return
+
+    const targetUser = pendingStatusToggle
+
+    setPendingStatusToggle(null)
+    setTogglingUserId(targetUser.id)
+
+    try {
+      await onToggleStatus(targetUser.id)
+    } catch {
+      // SettingsMainView displays the status update error.
+    } finally {
+      setTogglingUserId(null)
+    }
+  }
+
+  const isDeactivating = pendingStatusToggle?.estado === 'ACTIVO'
+  const statusActionLabel = isDeactivating ? 'Desactivar acceso' : 'Habilitar acceso'
 
   return (
     <Card
@@ -215,6 +238,8 @@ export const UsersManagementTab: React.FC<Props> = ({
               ) : (
                 filteredUsers.map(user => {
                   const isActive = user.estado === 'ACTIVO'
+                  const isToggling = togglingUserId === user.id
+                  const toggleLabel = isActive ? 'Desactivar acceso' : 'Habilitar acceso'
 
                   return (
                     <tr key={user.id} className='hover:bg-[#FAFAFD] transition-colors'>
@@ -307,29 +332,26 @@ export const UsersManagementTab: React.FC<Props> = ({
                             </IconButton>
                           </Tooltip>
 
-                          {isAdmin && (
-                            <Tooltip title='Modificar contraseña'>
+                          <Tooltip title={toggleLabel}>
+                            <span>
                               <IconButton
                                 size='small'
-                                onClick={() => handleOpenEdit(user)}
-                                sx={{ color: '#0284C7', '&:hover': { backgroundColor: '#E0F2FE' } }}
+                                aria-label={toggleLabel}
+                                aria-busy={isToggling}
+                                disabled={isToggling}
+                                onClick={() => setPendingStatusToggle(user)}
+                                sx={{
+                                  color: isActive ? '#EF4444' : '#10B981',
+                                  '&:hover': { backgroundColor: isActive ? '#FEE2E2' : '#E8F5E9' }
+                                }}
                               >
-                                <i className='tabler-key text-base' />
+                                {isToggling ? (
+                                  <CircularProgress size={16} color='inherit' />
+                                ) : (
+                                  <i className={isActive ? 'tabler-user-off text-base' : 'tabler-user-check text-base'} />
+                                )}
                               </IconButton>
-                            </Tooltip>
-                          )}
-
-                          <Tooltip title={isActive ? 'Desactivar acceso' : 'Habilitar acceso'}>
-                            <IconButton
-                              size='small'
-                              onClick={() => onToggleStatus(user.id)}
-                              sx={{
-                                color: isActive ? '#EF4444' : '#10B981',
-                                '&:hover': { backgroundColor: isActive ? '#FEE2E2' : '#E8F5E9' }
-                              }}
-                            >
-                              <i className={isActive ? 'tabler-user-off text-base' : 'tabler-user-check text-base'} />
-                            </IconButton>
+                            </span>
                           </Tooltip>
                         </div>
                       </td>
@@ -345,13 +367,46 @@ export const UsersManagementTab: React.FC<Props> = ({
       {/* Drawer de Creación/Edición */}
       <UserCreateEditDrawer
         open={drawerOpen}
-        isAdmin={isAdmin}
         currentUserId={currentUserId}
         canAssignRoles={canAssignRoles}
         onClose={() => setDrawerOpen(false)}
         userToEdit={selectedUser}
         onSave={handleSave}
       />
+
+      <Dialog
+        open={pendingStatusToggle !== null}
+        onClose={() => setPendingStatusToggle(null)}
+        aria-labelledby='user-status-dialog-title'
+        aria-describedby='user-status-dialog-description'
+      >
+        <DialogTitle id='user-status-dialog-title'>{statusActionLabel}</DialogTitle>
+        <DialogContent>
+          <DialogContentText id='user-status-dialog-description'>
+            ¿Desea {statusActionLabel.toLowerCase()} para <strong>{pendingStatusToggle?.nombre}</strong>
+            {' '}({pendingStatusToggle?.email})?
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button
+            variant='outlined'
+            autoFocus
+            onClick={() => setPendingStatusToggle(null)}
+            sx={{ borderRadius: '9999px', textTransform: 'none', fontWeight: 600, px: 3 }}
+          >
+            Cancelar
+          </Button>
+          <Button
+            variant='contained'
+            color={isDeactivating ? 'error' : 'primary'}
+            disabled={togglingUserId !== null}
+            onClick={confirmStatusToggle}
+            sx={{ borderRadius: '9999px', textTransform: 'none', fontWeight: 600, px: 3 }}
+          >
+            {statusActionLabel}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Card>
   )
 }

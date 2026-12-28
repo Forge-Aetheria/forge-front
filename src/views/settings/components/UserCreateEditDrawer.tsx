@@ -2,10 +2,13 @@
 
 import React, { useEffect, useMemo, useState } from 'react'
 
+import { Controller, useForm, useWatch } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
+
 import Drawer from '@mui/material/Drawer'
 import Typography from '@mui/material/Typography'
 import IconButton from '@mui/material/IconButton'
-import InputAdornment from '@mui/material/InputAdornment'
 import TextField from '@mui/material/TextField'
 import MenuItem from '@mui/material/MenuItem'
 import Button from '@mui/material/Button'
@@ -20,6 +23,7 @@ import DialogContentText from '@mui/material/DialogContentText'
 import DialogActions from '@mui/material/DialogActions'
 import FormControlLabel from '@mui/material/FormControlLabel'
 
+import { createUserFormSchema, editUserFormSchema } from '../schemas/userFormSchema'
 import type { ErpRole, ErpUser, UserAccountStatus } from '@/types/settingsTypes'
 import { settingsService } from '@/services/settingsService'
 import { translateApiError } from '@/utils/apiErrorTranslator'
@@ -33,8 +37,6 @@ export interface UserSaveData {
   roleIds: string[]
   initialRoleId?: string
   estado: UserAccountStatus
-  passwordInicial?: string
-  password?: string
 }
 
 interface Props {
@@ -46,6 +48,20 @@ interface Props {
   userToEdit: ErpUser | null
   onSave: (data: UserSaveData) => Promise<void>
 }
+
+const drawerFormSchema = z.discriminatedUnion('mode', [
+  createUserFormSchema.extend({ mode: z.literal('create') }),
+  editUserFormSchema.extend({ mode: z.literal('edit') })
+])
+
+const createDefaults = {
+  mode: 'create',
+  nombre: '',
+  email: '',
+  telefono: '',
+  initialRoleId: '',
+  estado: 'ACTIVO'
+} as const
 
 const mapAssignableRole = (role: {
   id: string
@@ -61,22 +77,24 @@ const mapAssignableRole = (role: {
 
 export const UserCreateEditDrawer: React.FC<Props> = ({
   open,
-  isAdmin = true,
   currentUserId,
   canAssignRoles = true,
   onClose,
   userToEdit,
   onSave
 }) => {
-  const [nombre, setNombre] = useState('')
-  const [email, setEmail] = useState('')
-  const [telefono, setTelefono] = useState('')
-  const [selectedRoles, setSelectedRoles] = useState<ErpRole[]>([])
-  const [initialRoleId, setInitialRoleId] = useState('')
-  const [estado, setEstado] = useState<UserAccountStatus>('ACTIVO')
-  const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
-  const [passwordError, setPasswordError] = useState('')
+  const {
+    control,
+    handleSubmit,
+    reset,
+    formState: { errors }
+  } = useForm<z.input<typeof drawerFormSchema>, unknown, z.output<typeof drawerFormSchema>>({
+    resolver: zodResolver(drawerFormSchema),
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
+    defaultValues: createDefaults
+  })
+
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [selfEditConfirmed, setSelfEditConfirmed] = useState(false)
@@ -117,51 +135,40 @@ export const UserCreateEditDrawer: React.FC<Props> = ({
   }, [open])
 
   useEffect(() => {
+    reset(userToEdit ? {
+      mode: 'edit',
+      nombre: userToEdit.nombre,
+      telefono: userToEdit.telefono ?? '',
+      roleIds: userToEdit.roles.map(role => role.id),
+      estado: userToEdit.estado
+    } : createDefaults)
     setFormError('')
-    setPasswordError('')
     setSelfEditConfirmed(false)
     setPendingZeroRole(null)
-
-    if (userToEdit) {
-      setNombre(userToEdit.nombre)
-      setEmail(userToEdit.email)
-      setTelefono(userToEdit.telefono || '')
-      setSelectedRoles(userToEdit.roles ?? [])
-      setInitialRoleId('')
-      setEstado(userToEdit.estado)
-    } else {
-      setNombre('')
-      setEmail('')
-      setTelefono('')
-      setSelectedRoles([])
-      setInitialRoleId('')
-      setEstado('ACTIVO')
-    }
-
-    setPassword('')
-    setShowPassword(false)
-  }, [userToEdit, open])
+  }, [userToEdit, open, reset])
 
   const roleOptionsWithAssigned = useMemo(() => {
     const byId = new Map(roleOptions.map(role => [role.id, role]))
 
-    for (const role of selectedRoles) {
+    for (const role of userToEdit?.roles ?? []) {
       if (!byId.has(role.id)) {
         byId.set(role.id, role)
       }
     }
 
     return [...byId.values()].sort((left, right) => left.name.localeCompare(right.name))
-  }, [roleOptions, selectedRoles])
+  }, [roleOptions, userToEdit])
 
-  const overRoleLimit = exceedsIamArrayLimit(selectedRoles.length)
+  const selectedRoleIds = useWatch({ control, name: 'roleIds' }) ?? []
+  const overRoleLimit = exceedsIamArrayLimit(selectedRoleIds.length)
+  const roleIdError = 'roleIds' in errors ? errors.roleIds?.find?.(error => error?.message)?.message : undefined
   const isSelfEdit = Boolean(userToEdit && currentUserId && userToEdit.id === currentUserId)
 
   const rolesChanged = userToEdit
     ? (() => {
         const diff = diffRoleIds(
           userToEdit.roles.map(role => role.id),
-          selectedRoles.map(role => role.id)
+          selectedRoleIds
         )
 
         return diff.toAssign.length > 0 || diff.toRevoke.length > 0
@@ -169,21 +176,6 @@ export const UserCreateEditDrawer: React.FC<Props> = ({
     : false
 
   const requiresSelfConfirmation = isSelfEdit && rolesChanged && !selfEditConfirmed
-
-  const buildPayload = (): UserSaveData => ({
-    nombre: nombre.trim(),
-    email: email.trim().toLowerCase(),
-    telefono: telefono.trim() || undefined,
-    roleIds: userToEdit
-      ? selectedRoles.map(role => role.id)
-      : initialRoleId
-        ? [initialRoleId]
-        : [],
-    initialRoleId: userToEdit ? undefined : initialRoleId || undefined,
-    estado,
-    passwordInicial: !userToEdit ? password.trim() : undefined,
-    password: userToEdit && password.trim() ? password.trim() : undefined
-  })
 
   const performSave = async (data: UserSaveData) => {
     setSubmitting(true)
@@ -199,35 +191,27 @@ export const UserCreateEditDrawer: React.FC<Props> = ({
     }
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const removedRoles = userToEdit ? summarizeRemovedRoles(userToEdit.roles, []) : []
+  const roleEditorDisabled = !canAssignRoles || submitting || rolesLoading
 
-    if (!nombre.trim() || !email.trim()) return
+  const submitUser = async (values: z.output<typeof drawerFormSchema>) => {
+    if (roleEditorDisabled || overRoleLimit) return
 
-    if (overRoleLimit) {
-      setFormError(userRolesLimitWarning())
+    setFormError('')
 
-      return
-    }
-
-    if (!userToEdit && password.length < 6) {
-      setPasswordError('La contraseña inicial debe tener al menos 6 caracteres.')
+    if (requiresSelfConfirmation) {
+      setFormError('Confirme que desea modificar sus propios roles antes de guardar.')
 
       return
     }
 
-    if (userToEdit && password && password.length < 6) {
-      setPasswordError('La nueva contraseña debe tener al menos 6 caracteres.')
-
-      return
-    }
-
-    const data = buildPayload()
-
-    if (!userToEdit && !initialRoleId) {
-      setFormError('Seleccione el rol inicial del usuario.')
-
-      return
+    const data: UserSaveData = {
+      nombre: values.nombre,
+      email: (values.mode === 'create' ? values.email : userToEdit?.email ?? '').trim().toLowerCase(),
+      telefono: values.telefono || undefined,
+      roleIds: values.mode === 'edit' ? values.roleIds : [values.initialRoleId],
+      ...(values.mode === 'create' && { initialRoleId: values.initialRoleId }),
+      estado: values.estado
     }
 
     if (userToEdit) {
@@ -249,25 +233,15 @@ export const UserCreateEditDrawer: React.FC<Props> = ({
       }
     }
 
-    if (requiresSelfConfirmation) {
-      setFormError('Confirme que desea modificar sus propios roles antes de guardar.')
-
-      return
-    }
-
     await performSave(data)
   }
-
-  const removedRoles = userToEdit ? summarizeRemovedRoles(userToEdit.roles, []) : []
-  const canEditRoles = canAssignRoles && !submitting
-  const roleEditorDisabled = !canEditRoles || rolesLoading
 
   return (
     <>
       <Drawer
         anchor='right'
         open={open}
-        onClose={onClose}
+        onClose={submitting ? undefined : onClose}
         PaperProps={{
           sx: {
             width: { xs: '100%', sm: 460 },
@@ -289,18 +263,18 @@ export const UserCreateEditDrawer: React.FC<Props> = ({
                 </Typography>
                 <span className='text-xs text-[#6B7280]'>
                   {userToEdit
-                    ? 'Modifique privilegios, datos o contraseña del usuario'
-                    : 'Asigne credenciales y rol en el sistema'}
+                    ? 'Modifique los datos y roles del usuario'
+                    : 'Invite al usuario y asígnele un rol en el sistema'}
                 </span>
               </div>
             </div>
-            <IconButton onClick={onClose} size='small'>
+            <IconButton aria-label='Cerrar' onClick={onClose} size='small' disabled={submitting}>
               <i className='tabler-x text-lg text-[#6B7280]' />
             </IconButton>
           </div>
 
           {/* Body Form */}
-          <form onSubmit={handleSubmit} className='p-6 flex-1 overflow-y-auto flex flex-col gap-4'>
+          <form noValidate onSubmit={handleSubmit(submitUser)} className='p-6 flex-1 overflow-y-auto flex flex-col gap-4'>
             {formError && (
               <Alert severity='error' variant='standard' onClose={() => setFormError('')} sx={{ borderRadius: '12px' }}>
                 {formError}
@@ -327,78 +301,125 @@ export const UserCreateEditDrawer: React.FC<Props> = ({
               </Alert>
             )}
 
-            <TextField
-              size='small'
-              label='Nombre Completo'
-              placeholder='Ej. María Alejandra Contreras'
-              value={nombre}
-              onChange={e => setNombre(e.target.value)}
-              required
-              fullWidth
-              sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px', backgroundColor: '#FAFAFC' } }}
+            <Controller
+              name='nombre'
+              control={control}
+              render={({ field: { ref, ...field }, fieldState: { error } }) => (
+                <TextField
+                  {...field}
+                  inputRef={ref}
+                  size='small'
+                  label='Nombre Completo'
+                  placeholder='Ej. María Alejandra Contreras'
+                  error={Boolean(error)}
+                  helperText={error?.message}
+                  disabled={submitting}
+                  fullWidth
+                  sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px', backgroundColor: '#FAFAFC' } }}
+                />
+              )}
             />
 
-            <TextField
-              size='small'
-              label='Correo Electrónico (Acceso)'
-              placeholder='usuario@empresa.com'
-              type='email'
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              disabled={Boolean(userToEdit)}
-              required
-              fullWidth
-              helperText={userToEdit ? 'El correo no se puede modificar' : 'Se utilizará para iniciar sesión'}
-              sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px', backgroundColor: userToEdit ? '#F4F3F8' : '#FAFAFC' } }}
-            />
+            {userToEdit ? (
+              <TextField
+                size='small'
+                label='Correo Electrónico (Acceso)'
+                value={userToEdit.email}
+                disabled
+                fullWidth
+                helperText='El correo no se puede modificar'
+                sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px', backgroundColor: '#F4F3F8' } }}
+              />
+            ) : (
+              <Controller
+                name='email'
+                control={control}
+                render={({ field: { ref, ...field }, fieldState: { error } }) => (
+                  <TextField
+                    {...field}
+                    inputRef={ref}
+                    size='small'
+                    label='Correo Electrónico (Acceso)'
+                    placeholder='usuario@empresa.com'
+                    type='email'
+                    disabled={submitting}
+                    fullWidth
+                    error={Boolean(error)}
+                    helperText={error?.message ?? 'Se utilizará para iniciar sesión'}
+                    sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px', backgroundColor: '#FAFAFC' } }}
+                  />
+                )}
+              />
+            )}
 
-            <TextField
-              size='small'
-              label='Teléfono (Opcional)'
-              placeholder='+58 412-1234567'
-              value={telefono}
-              onChange={e => setTelefono(e.target.value)}
-              fullWidth
-              sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px', backgroundColor: '#FAFAFC' } }}
+            <Controller
+              name='telefono'
+              control={control}
+              render={({ field: { ref, ...field }, fieldState: { error } }) => (
+                <TextField
+                  {...field}
+                  value={field.value ?? ''}
+                  inputRef={ref}
+                  size='small'
+                  label='Teléfono (Opcional)'
+                  placeholder='+58 412-1234567'
+                  error={Boolean(error)}
+                  helperText={error?.message}
+                  disabled={submitting}
+                  fullWidth
+                  sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px', backgroundColor: '#FAFAFC' } }}
+                />
+              )}
             />
 
             {userToEdit ? (
               <>
-                <Autocomplete
-                  multiple
-                  size='small'
-                  disableCloseOnSelect
-                  options={roleOptionsWithAssigned}
-                  value={selectedRoles}
-                  onChange={(_event, value) => {
-                    setSelectedRoles(value)
+                <Controller
+                  name='roleIds'
+                  control={control}
+                  render={({ field, fieldState: { error } }) => {
+                    const selectedRoles = roleOptionsWithAssigned.filter(role => selectedRoleIds.includes(role.id))
+                    const rolesMessage = (overRoleLimit && userRolesLimitWarning()) || roleIdError || error?.message || rolesError
 
-                    if (formError === userRolesLimitWarning()) setFormError('')
+                    return (
+                      <Autocomplete
+                        multiple
+                        size='small'
+                        disableCloseOnSelect
+                        options={roleOptionsWithAssigned}
+                        value={selectedRoles}
+                        onChange={(_event, value) => {
+                          field.onChange(value.map(role => role.id))
+                          setSelfEditConfirmed(false)
+                        }}
+                        onBlur={field.onBlur}
+                        getOptionLabel={role => role.name}
+                        isOptionEqualToValue={(option, value) => option.id === value.id}
+                        disabled={roleEditorDisabled}
+                        noOptionsText='No hay roles disponibles'
+                        renderInput={params => (
+                          <TextField
+                            {...params}
+                            inputRef={field.ref}
+                            label='Roles en el ERP'
+                            placeholder={selectedRoles.length === 0 ? 'Sin rol asignado' : 'Agregar rol'}
+                            error={Boolean(rolesMessage)}
+                            helperText={
+                              rolesMessage ||
+                              (!canAssignRoles
+                                ? 'No tiene permiso para gestionar roles; solo lectura.'
+                                : rolesLoading
+                                  ? 'Cargando roles disponibles...'
+                                  : selectedRoles.length === 0
+                                    ? 'El usuario no tiene roles asignados.'
+                                    : 'Agregue o quite roles; los demás se conservan.')
+                            }
+                            sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px', backgroundColor: '#FAFAFC' } }}
+                          />
+                        )}
+                      />
+                    )
                   }}
-                  getOptionLabel={role => role.name}
-                  isOptionEqualToValue={(option, value) => option.id === value.id}
-                  disabled={roleEditorDisabled}
-                  noOptionsText='No hay roles disponibles'
-                  renderInput={params => (
-                    <TextField
-                      {...params}
-                      label='Roles en el ERP'
-                      placeholder={selectedRoles.length === 0 ? 'Sin rol asignado' : 'Agregar rol'}
-                      error={overRoleLimit || Boolean(rolesError)}
-                      helperText={
-                        (overRoleLimit && userRolesLimitWarning()) ||
-                        rolesError ||
-                        (!canAssignRoles
-                          ? 'No tiene permiso para gestionar roles; solo lectura.'
-                          : rolesLoading
-                            ? 'Cargando roles disponibles...'
-                            : selectedRoles.length === 0
-                              ? 'El usuario no tiene roles asignados.'
-                              : 'Agregue o quite roles; los demás se conservan.')
-                      }
-                      sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px', backgroundColor: '#FAFAFC' } }}
-                    />
-                  )}
                 />
                 {rolesLoading && (
                   <span className='flex items-center gap-2 text-xs text-[#6B7280]'>
@@ -407,110 +428,67 @@ export const UserCreateEditDrawer: React.FC<Props> = ({
                 )}
               </>
             ) : (
-              <TextField
-                select
-                size='small'
-                label='Rol inicial en el ERP'
-                value={initialRoleId}
-                onChange={e => setInitialRoleId(e.target.value)}
-                required
-                fullWidth
-                disabled={roleEditorDisabled}
-                error={Boolean(rolesError)}
-                helperText={
-                  rolesError ||
-                  (rolesLoading
-                    ? 'Cargando roles disponibles...'
-                    : 'Seleccione el rol con el que se creará el usuario.')
-                }
-                sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px', backgroundColor: '#FAFAFC' } }}
-              >
-                {roleOptions.map(role => (
-                  <MenuItem key={role.id} value={role.id} className='flex flex-col items-start py-2'>
-                    <span className='font-bold text-sm text-[#1E1B2E]'>{role.name}</span>
-                    <span className='text-xs text-[#6B7280]'>{role.description || 'Rol del sistema'}</span>
-                  </MenuItem>
-                ))}
-              </TextField>
-            )}
-
-            <TextField
-              select
-              size='small'
-              label='Estado de la Cuenta'
-              value={estado}
-              onChange={e => setEstado(e.target.value as UserAccountStatus)}
-              fullWidth
-              disabled={submitting}
-              sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px', backgroundColor: '#FAFAFC' } }}
-            >
-              <MenuItem value='ACTIVO'>
-                <span className='font-semibold text-success'>● Activo (Acceso habilitado)</span>
-              </MenuItem>
-              <MenuItem value='INACTIVO'>
-                <span className='font-semibold text-textSecondary'>○ Inactivo (Acceso suspendido)</span>
-              </MenuItem>
-            </TextField>
-
-            {/* Sección de Contraseña (Solo accesible para Administrador) */}
-            {(!userToEdit || isAdmin) && (
-              <div className='p-4 rounded-xl border border-[#E6E4F0] bg-[#FAFAFC] flex flex-col gap-2.5 mt-1'>
-                <div className='flex items-center justify-between'>
-                  <span className='text-xs font-bold text-[#1E1B2E] flex items-center gap-1.5'>
-                    <i className='tabler-key text-[#6C5CE7] text-sm' />
-                    {userToEdit ? 'Modificar Contraseña' : 'Contraseña de Acceso'}
-                  </span>
-                  {userToEdit ? (
-                    <span className='text-[10px] text-[#6B7280] bg-[#FFFFFF] border border-[#E6E4F0] px-2 py-0.5 rounded-full'>
-                      Opcional (Solo Admin)
-                    </span>
-                  ) : (
-                    <span className='text-[10px] text-[#6C5CE7] bg-[#F0EEF9] border border-[#DCD8EC] px-2 py-0.5 rounded-full font-bold'>
-                      Requerido
-                    </span>
-                  )}
-                </div>
-
-                <TextField
-                  size='small'
-                  label={userToEdit ? 'Nueva Contraseña' : 'Contraseña Temporal Inicial'}
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder='Mínimo 6 caracteres'
-                  value={password}
-                  onChange={e => {
-                    setPassword(e.target.value)
-                    setPasswordError('')
-                  }}
-                  error={Boolean(passwordError)}
-                  helperText={
-                    passwordError ||
-                    (userToEdit
-                      ? 'Deje en blanco si no desea modificar la contraseña actual'
-                      : 'El usuario podrá cambiarla posteriormente desde Mi Perfil')
-                  }
-                  required={!userToEdit}
-                  disabled={submitting}
-                  fullWidth
-                  slotProps={{
-                    input: {
-                      endAdornment: (
-                        <InputAdornment position='end'>
-                          <IconButton
-                            edge='end'
-                            size='small'
-                            onClick={() => setShowPassword(p => !p)}
-                            onMouseDown={e => e.preventDefault()}
-                          >
-                            <i className={showPassword ? 'tabler-eye-off text-base text-[#6B7280]' : 'tabler-eye text-base text-[#6B7280]'} />
-                          </IconButton>
-                        </InputAdornment>
-                      )
+              <Controller
+                name='initialRoleId'
+                control={control}
+                render={({ field: { ref, ...field }, fieldState: { error } }) => (
+                  <TextField
+                    {...field}
+                    value={field.value ?? ''}
+                    inputRef={ref}
+                    select
+                    size='small'
+                    label='Rol inicial en el ERP'
+                    fullWidth
+                    disabled={roleEditorDisabled}
+                    error={Boolean(error || rolesError)}
+                    helperText={
+                      error?.message || rolesError ||
+                      (rolesLoading ? 'Cargando roles disponibles...' : 'Seleccione el rol con el que se creará el usuario.')
                     }
-                  }}
-                  sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px', backgroundColor: '#FFFFFF' } }}
-                />
-              </div>
+                    sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px', backgroundColor: '#FAFAFC' } }}
+                  >
+                    {roleOptions.map(role => (
+                      <MenuItem key={role.id} value={role.id} className='flex flex-col items-start py-2'>
+                        <span className='font-bold text-sm text-[#1E1B2E]'>{role.name}</span>
+                        <span className='text-xs text-[#6B7280]'>{role.description || 'Rol del sistema'}</span>
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                )}
+              />
             )}
+
+            <Controller
+              name='estado'
+              control={control}
+              render={({ field: { ref, ...field }, fieldState: { error } }) => (
+                <TextField
+                  {...field}
+                  inputRef={ref}
+                  select
+                  size='small'
+                  label='Estado de la Cuenta'
+                  fullWidth
+                  disabled={submitting}
+                  error={Boolean(error)}
+                  helperText={error?.message}
+                  sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px', backgroundColor: '#FAFAFC' } }}
+                >
+                  <MenuItem value='ACTIVO'>
+                    <span className='font-semibold text-success'>● Activo (Acceso habilitado)</span>
+                  </MenuItem>
+                  <MenuItem value='INACTIVO'>
+                    <span className='font-semibold text-textSecondary'>○ Inactivo (Acceso suspendido)</span>
+                  </MenuItem>
+                  {userToEdit?.estado === 'INVITADO' && (
+                    <MenuItem value='INVITADO'>
+                      <span className='font-semibold text-textSecondary'>○ Invitado (Invitación pendiente)</span>
+                    </MenuItem>
+                  )}
+                </TextField>
+              )}
+            />
 
             <div className='mt-auto pt-6 flex items-center justify-end gap-2.5'>
               <Button
