@@ -23,6 +23,7 @@ import FormControlLabel from '@mui/material/FormControlLabel'
 import type { ErpRole, ErpUser, UserAccountStatus } from '@/types/settingsTypes'
 import { settingsService } from '@/services/settingsService'
 import { translateApiError } from '@/utils/apiErrorTranslator'
+import { exceedsIamArrayLimit, userRolesLimitWarning } from '@/utils/iamInputLimits'
 import { diffRoleIds, summarizeRemovedRoles, validateRoleIds } from '@/utils/roleSet'
 
 export interface UserSaveData {
@@ -153,6 +154,7 @@ export const UserCreateEditDrawer: React.FC<Props> = ({
     return [...byId.values()].sort((left, right) => left.name.localeCompare(right.name))
   }, [roleOptions, selectedRoles])
 
+  const overRoleLimit = exceedsIamArrayLimit(selectedRoles.length)
   const isSelfEdit = Boolean(userToEdit && currentUserId && userToEdit.id === currentUserId)
 
   const rolesChanged = userToEdit
@@ -201,6 +203,12 @@ export const UserCreateEditDrawer: React.FC<Props> = ({
     e.preventDefault()
 
     if (!nombre.trim() || !email.trim()) return
+
+    if (overRoleLimit) {
+      setFormError(userRolesLimitWarning())
+
+      return
+    }
 
     if (!userToEdit && password.length < 6) {
       setPasswordError('La contraseña inicial debe tener al menos 6 caracteres.')
@@ -362,7 +370,11 @@ export const UserCreateEditDrawer: React.FC<Props> = ({
                   disableCloseOnSelect
                   options={roleOptionsWithAssigned}
                   value={selectedRoles}
-                  onChange={(_event, value) => setSelectedRoles(value)}
+                  onChange={(_event, value) => {
+                    setSelectedRoles(value)
+
+                    if (formError === userRolesLimitWarning()) setFormError('')
+                  }}
                   getOptionLabel={role => role.name}
                   isOptionEqualToValue={(option, value) => option.id === value.id}
                   disabled={roleEditorDisabled}
@@ -372,8 +384,9 @@ export const UserCreateEditDrawer: React.FC<Props> = ({
                       {...params}
                       label='Roles en el ERP'
                       placeholder={selectedRoles.length === 0 ? 'Sin rol asignado' : 'Agregar rol'}
-                      error={Boolean(rolesError)}
+                      error={overRoleLimit || Boolean(rolesError)}
                       helperText={
+                        (overRoleLimit && userRolesLimitWarning()) ||
                         rolesError ||
                         (!canAssignRoles
                           ? 'No tiene permiso para gestionar roles; solo lectura.'
@@ -518,7 +531,7 @@ export const UserCreateEditDrawer: React.FC<Props> = ({
               <Button
                 type='submit'
                 variant='contained'
-                disabled={submitting || roleEditorDisabled || requiresSelfConfirmation}
+                disabled={submitting || roleEditorDisabled || requiresSelfConfirmation || overRoleLimit}
                 startIcon={submitting ? <CircularProgress size={16} color='inherit' /> : <i className='tabler-check' />}
                 sx={{
                   borderRadius: '9999px',

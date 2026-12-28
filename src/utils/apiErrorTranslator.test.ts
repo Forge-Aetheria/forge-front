@@ -165,3 +165,74 @@ describe('apiErrorTranslator (TICK-112)', () => {
     assert.equal(calls, 1)
   })
 })
+
+describe('apiErrorTranslator IAM validation (TICK-115)', () => {
+  it('translates the permission array maximum', () => {
+    const result = translateApiError({
+      code: 'BAD_USER_INPUT',
+      message: 'permissionIds must contain no more than 100 elements'
+    })
+
+    assert.match(result, /permisos/)
+    assert.match(result, /\b100\b/)
+    assert.doesNotMatch(result, /must contain no more than/)
+  })
+
+  it('translates the role array maximum', () => {
+    const result = translateApiError({
+      code: 'BAD_USER_INPUT',
+      message: 'roleIds must contain no more than 500 elements'
+    })
+
+    assert.match(result, /roles/)
+    assert.match(result, /\b500\b/)
+    assert.doesNotMatch(result, /must contain no more than/)
+  })
+
+  it('translates both array maximums in an aggregated message', () => {
+    const result = translateApiError({
+      code: 'BAD_USER_INPUT',
+      message: 'permissionIds must contain no more than 100 elements, roleIds must contain no more than 500 elements'
+    })
+
+    assert.match(result, /permisos[^.]*\b100\b/)
+    assert.match(result, /roles[^.]*\b500\b/)
+    assert.doesNotMatch(result, /permissionIds|roleIds|must contain no more than|\belements\b/)
+  })
+
+  it('translates the array minimum', () => {
+    const result = translateApiError({ code: 'BAD_USER_INPUT', message: 'lines must contain at least 1 elements' })
+
+    assert.match(result, /al menos 1\b/)
+  })
+
+  it('translates the requirement for unique roles', () => {
+    const result = translateApiError({ code: 'BAD_USER_INPUT', message: "All roleIds's elements must be unique" })
+
+    assert.match(result, /roles/)
+    assert.match(result, /deben ser únicos/)
+  })
+
+  it('translates a regular expression constraint for a known field', () => {
+    const result = translateApiError({
+      code: 'BAD_USER_INPUT',
+      message: 'email must match /^[^@]+@[^@]+$/ regular expression'
+    })
+
+    assert.match(result, /correo electrónico/)
+    assert.doesNotMatch(result, /regular expression/)
+  })
+
+  it('translates a per-element UUID constraint', () => {
+    const result = translateApiError({ code: 'BAD_USER_INPUT', message: 'each value in permissionIds must be a UUID' })
+
+    assert.match(result, /permisos/)
+    assert.doesNotMatch(result, /each value in/)
+  })
+
+  it('preserves a Spanish validation message verbatim', () => {
+    const message = 'El nombre del rol es obligatorio.'
+
+    assert.equal(translateApiError({ code: 'BAD_USER_INPUT', message }), message)
+  })
+})
