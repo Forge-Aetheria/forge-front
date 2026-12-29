@@ -13,6 +13,8 @@ import Tooltip from '@mui/material/Tooltip'
 
 import CustomChip from '@core/components/mui/Chip'
 
+import PhoneInput from '@/components/PhoneInput'
+import { REQUIRED_PHONE_ERROR, validatePhoneValue } from '@/utils/phone'
 import type { CompanySettings } from '@/types/settingsTypes'
 import type { BankAccount } from '@/types/bankAccountTypes'
 import { bankAccountsService } from '@/services/bankAccountsService'
@@ -32,6 +34,7 @@ export const CompanySettingsTab: React.FC<Props> = ({ company, onSave }) => {
   const [rif, setRif] = useState(company.rif)
   const [direccionFiscal, setDireccionFiscal] = useState(company.direccionFiscal)
   const [telefono, setTelefono] = useState(company.telefonoCorporativo)
+  const [telefonoError, setTelefonoError] = useState('')
   const [emailFacturacion, setEmailFacturacion] = useState(company.emailFacturacion)
   const [monedaBase, setMonedaBase] = useState<'USD' | 'VES'>(company.monedaBase)
   const [logoUrl, setLogoUrl] = useState(company.logoUrl || '')
@@ -147,6 +150,15 @@ export const CompanySettingsTab: React.FC<Props> = ({ company, onSave }) => {
       return
     }
 
+    const phone = validatePhoneValue(telefono, { required: true, initialValue: company.telefonoCorporativo })
+
+    if (!phone.ok) {
+      setTelefonoError(phone.error)
+
+      return
+    }
+
+    setTelefonoError('')
     setSaving(true)
 
     try {
@@ -155,7 +167,7 @@ export const CompanySettingsTab: React.FC<Props> = ({ company, onSave }) => {
         nombreComercial: nombreComercial.trim(),
         rif: rif.trim().toUpperCase(),
         direccionFiscal: direccionFiscal.trim(),
-        telefonoCorporativo: telefono.trim(),
+        telefonoCorporativo: phone.value,
         emailFacturacion: emailFacturacion.trim(),
         monedaBase,
         logoUrl
@@ -292,12 +304,26 @@ export const CompanySettingsTab: React.FC<Props> = ({ company, onSave }) => {
             sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px', backgroundColor: '#FAFAFC' } }}
           />
 
-          <TextField
+          <PhoneInput
+            mode='VE'
             size='small'
             label='Teléfono Corporativo'
-            placeholder='Ej. +58 286-9614420'
             value={telefono}
-            onChange={e => setTelefono(e.target.value)}
+            onChange={value => {
+              setTelefono(value)
+              setTelefonoError('')
+            }}
+            disabled={saving}
+            error={Boolean(telefonoError)}
+            helperText={telefonoError}
+            slotProps={{
+              htmlInput: {
+                onInvalid: (event: React.FormEvent<HTMLInputElement>) => {
+                  event.preventDefault()
+                  setTelefonoError(REQUIRED_PHONE_ERROR)
+                }
+              }
+            }}
             required
             fullWidth
             sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px', backgroundColor: '#FAFAFC' } }}

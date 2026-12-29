@@ -23,7 +23,8 @@ import DialogContentText from '@mui/material/DialogContentText'
 import DialogActions from '@mui/material/DialogActions'
 import FormControlLabel from '@mui/material/FormControlLabel'
 
-import { createUserFormSchema, editUserFormSchema } from '../schemas/userFormSchema'
+import { createEditUserFormSchema, createUserFormSchema } from '../schemas/userFormSchema'
+import PhoneInput from '@/components/PhoneInput'
 import type { ErpRole, ErpUser, UserAccountStatus } from '@/types/settingsTypes'
 import { settingsService } from '@/services/settingsService'
 import { translateApiError } from '@/utils/apiErrorTranslator'
@@ -49,10 +50,13 @@ interface Props {
   onSave: (data: UserSaveData) => Promise<void>
 }
 
-const drawerFormSchema = z.discriminatedUnion('mode', [
-  createUserFormSchema.extend({ mode: z.literal('create') }),
-  editUserFormSchema.extend({ mode: z.literal('edit') })
-])
+const createDrawerFormSchema = (initialTelefono?: string) =>
+  z.discriminatedUnion('mode', [
+    createUserFormSchema.extend({ mode: z.literal('create') }),
+    createEditUserFormSchema(initialTelefono).extend({ mode: z.literal('edit') })
+  ])
+
+type DrawerFormSchema = ReturnType<typeof createDrawerFormSchema>
 
 const createDefaults = {
   mode: 'create',
@@ -83,12 +87,15 @@ export const UserCreateEditDrawer: React.FC<Props> = ({
   userToEdit,
   onSave
 }) => {
+  const initialTelefono = userToEdit?.telefono
+  const drawerFormSchema = useMemo(() => createDrawerFormSchema(initialTelefono), [initialTelefono])
+
   const {
     control,
     handleSubmit,
     reset,
     formState: { errors }
-  } = useForm<z.input<typeof drawerFormSchema>, unknown, z.output<typeof drawerFormSchema>>({
+  } = useForm<z.input<DrawerFormSchema>, unknown, z.output<DrawerFormSchema>>({
     resolver: zodResolver(drawerFormSchema),
     mode: 'onSubmit',
     reValidateMode: 'onChange',
@@ -194,7 +201,7 @@ export const UserCreateEditDrawer: React.FC<Props> = ({
   const removedRoles = userToEdit ? summarizeRemovedRoles(userToEdit.roles, []) : []
   const roleEditorDisabled = !canAssignRoles || submitting || rolesLoading
 
-  const submitUser = async (values: z.output<typeof drawerFormSchema>) => {
+  const submitUser = async (values: z.output<DrawerFormSchema>) => {
     if (roleEditorDisabled || overRoleLimit) return
 
     setFormError('')
@@ -356,13 +363,13 @@ export const UserCreateEditDrawer: React.FC<Props> = ({
               name='telefono'
               control={control}
               render={({ field: { ref, ...field }, fieldState: { error } }) => (
-                <TextField
+                <PhoneInput
                   {...field}
+                  mode='VE'
                   value={field.value ?? ''}
                   inputRef={ref}
                   size='small'
                   label='Teléfono (Opcional)'
-                  placeholder='+58 412-1234567'
                   error={Boolean(error)}
                   helperText={error?.message}
                   disabled={submitting}

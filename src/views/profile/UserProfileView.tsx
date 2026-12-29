@@ -17,6 +17,8 @@ import Alert from '@mui/material/Alert'
 import CircularProgress from '@mui/material/CircularProgress'
 import Skeleton from '@mui/material/Skeleton'
 
+import PhoneInput from '@/components/PhoneInput'
+import { validatePhoneValue } from '@/utils/phone'
 import { formatDate, formatDateTime } from '@/utils/dateFormatter'
 
 import CustomChip from '@core/components/mui/Chip'
@@ -47,6 +49,7 @@ const UserProfileView: React.FC = () => {
   // Personal Info Form State
   const [nombre, setNombre] = useState('')
   const [telefono, setTelefono] = useState('')
+  const [telefonoError, setTelefonoError] = useState('')
   const [savingProfile, setSavingProfile] = useState(false)
 
   // Password Form State
@@ -81,6 +84,7 @@ const UserProfileView: React.FC = () => {
       setProfile(data)
       setNombre(data.nombre)
       setTelefono(data.telefono || '')
+      setTelefonoError('')
 
       if (companyResult.status === 'fulfilled') {
         setCompany(companyResult.value)
@@ -106,12 +110,21 @@ const UserProfileView: React.FC = () => {
       return
     }
 
+    const phone = validatePhoneValue(telefono, { initialValue: profile?.telefono })
+
+    if (!phone.ok) {
+      setTelefonoError(phone.error)
+
+      return
+    }
+
+    setTelefonoError('')
     setSavingProfile(true)
 
     try {
       const updated = await settingsService.updateUserProfile({
         nombre: nombre.trim(),
-        telefono: telefono.trim()
+        telefono: phone.value
       })
 
       setProfile(updated)
@@ -497,12 +510,18 @@ const UserProfileView: React.FC = () => {
                 </div>
 
                 <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
-                  <TextField
+                  <PhoneInput
+                    mode='VE'
                     size='small'
                     label='Teléfono de Contacto'
-                    placeholder='Ej. +58 412-1234567'
                     value={telefono}
-                    onChange={e => setTelefono(e.target.value)}
+                    onChange={value => {
+                      setTelefono(value)
+                      setTelefonoError('')
+                    }}
+                    disabled={savingProfile}
+                    error={Boolean(telefonoError)}
+                    helperText={telefonoError}
                     fullWidth
                     sx={{
                       '& .MuiOutlinedInput-root': {

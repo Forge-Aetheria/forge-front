@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { createUserFormSchema, editUserFormSchema } from './userFormSchema'
+import { createEditUserFormSchema, createUserFormSchema, editUserFormSchema } from './userFormSchema'
 import { MAX_IAM_ARRAY_SIZE, userRolesLimitWarning } from '@/utils/iamInputLimits'
+import { VE_PHONE_ERROR } from '@/utils/phone'
 
 const roleId = '12345678-1234-4234-8234-123456789abc'
 const createUser = { nombre: '  María  ', email: '  Maria@empresa.com  ', telefono: '  +58 412-1234567  ', initialRoleId: roleId }
@@ -30,6 +31,9 @@ test('reports Spanish name and phone errors in both modes', () => {
     { field: 'nombre', value: '', message: 'El nombre es obligatorio.' },
     { field: 'nombre', value: '   ', message: 'El nombre es obligatorio.' },
     { field: 'nombre', value: 'a'.repeat(151), message: 'El nombre no puede superar los 150 caracteres.' },
+    { field: 'telefono', value: 'hola mundo', message: VE_PHONE_ERROR },
+    { field: 'telefono', value: '0412-123', message: VE_PHONE_ERROR },
+    { field: 'telefono', value: '0415-1234567', message: VE_PHONE_ERROR },
     { field: 'telefono', value: '1'.repeat(31), message: 'El teléfono no puede superar los 30 caracteres.' }
   ]
 
@@ -82,4 +86,24 @@ test('accepts zero and 500 roles and rejects 501 with the shared warning', () =>
 
   assert.equal(result.error?.issues[0].message, userRolesLimitWarning())
   assert.deepEqual(result.error?.issues[0].path, ['roleIds'])
+})
+
+test('clears empty optional phones on create and edit', () => {
+  for (const telefono of ['', '  ']) {
+    assert.equal(createUserFormSchema.parse({ ...createUser, telefono }).telefono, undefined)
+    assert.equal(createEditUserFormSchema(editUser.telefono).parse({ ...editUser, telefono }).telefono, undefined)
+  }
+})
+
+test('only validates the format and length of modified edit phones', () => {
+  for (const legacy of ['hola mundo', '+1 206 555 0199', '1'.repeat(31)]) {
+    const schema = createEditUserFormSchema(` ${legacy} `)
+
+    assert.equal(schema.parse({ ...editUser, telefono: legacy }).telefono, legacy)
+    assert.equal(schema.parse({ ...editUser, telefono: '0412-1234567' }).telefono, '+58 412-1234567')
+    assert.deepEqual(
+      schema.safeParse({ ...editUser, telefono: '0412-123' }).error?.issues.map(({ path, message }) => ({ path, message })),
+      [{ path: ['telefono'], message: VE_PHONE_ERROR }]
+    )
+  }
 })

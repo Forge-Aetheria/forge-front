@@ -27,6 +27,8 @@ import {
   ALL_BANKS,
   VENEZUELAN_BANKS
 } from '@/types/bankAccountTypes'
+import PhoneInput from '@/components/PhoneInput'
+import { validatePhoneValue } from '@/utils/phone'
 import { bankAccountsService } from '@/services/bankAccountsService'
 import { contactsService } from '@/services/contactsService'
 import type { TerceroEntity } from '@/types/contactsTypes'
@@ -72,6 +74,7 @@ export const BankAccountModal: React.FC<Props> = ({
   const [identificacionTitular, setIdentificacionTitular] = useState<string>('')
   const [isPagoMovil, setIsPagoMovil] = useState<boolean>(false)
   const [telefonoPagoMovil, setTelefonoPagoMovil] = useState<string>('')
+  const [telefonoPagoMovilError, setTelefonoPagoMovilError] = useState('')
   const [emailNotificacion, setEmailNotificacion] = useState<string>('')
   const [isPredeterminada, setIsPredeterminada] = useState<boolean>(false)
   const [notas, setNotas] = useState<string>('')
@@ -132,6 +135,7 @@ export const BankAccountModal: React.FC<Props> = ({
     }
 
     setErrorMsg(null)
+    setTelefonoPagoMovilError('')
   }, [open, initialAccount, lockedContactId, lockedContactName, lockedContactRif, isCompanyOnly])
 
   const handleBankChange = (newBankName: string) => {
@@ -157,6 +161,7 @@ export const BankAccountModal: React.FC<Props> = ({
       setTitular(contact.nombre_razon_social)
       setIdentificacionTitular(contact.identificacion)
       setTelefonoPagoMovil(contact.telefono_principal || '')
+      setTelefonoPagoMovilError('')
       setEmailNotificacion(contact.email_principal || '')
     }
   }
@@ -186,11 +191,20 @@ return
 return
     }
 
-    if (isPagoMovil && !telefonoPagoMovil.trim()) {
-      setErrorMsg('Para habilitar Pago Móvil debes registrar el número telefónico receptor.')
-      
-return
+    const phone = validatePhoneValue(isPagoMovil ? telefonoPagoMovil : undefined, {
+      mode: 'VE_MOBILE',
+      required: isPagoMovil,
+      initialValue: isEditing ? initialAccount?.telefono_pago_movil : undefined
+    })
+
+    if (!phone.ok) {
+      setErrorMsg(null)
+      setTelefonoPagoMovilError(phone.error)
+
+      return
     }
+
+    setTelefonoPagoMovilError('')
 
     try {
       setSaving(true)
@@ -219,7 +233,7 @@ return
         titular: titular.trim(),
         identificacion_titular: identificacionTitular.trim().toUpperCase(),
         is_pago_movil: isPagoMovil,
-        telefono_pago_movil: isPagoMovil ? telefonoPagoMovil.trim() : undefined,
+        telefono_pago_movil: phone.value,
         email_notificacion: emailNotificacion.trim() || undefined,
         is_predeterminada: isPredeterminada,
         contacto_id: assignedContactId,
@@ -483,13 +497,19 @@ return
 
           {isPagoMovil && (
             <Box sx={{ mt: 1.5 }}>
-              <TextField
+              <PhoneInput
+                mode='VE_MOBILE'
                 fullWidth
                 size='small'
                 label='Teléfono Registrado en Pago Móvil *'
-                placeholder='Ej: 0414-9876543 o 0424-1234567'
                 value={telefonoPagoMovil}
-                onChange={e => setTelefonoPagoMovil(e.target.value)}
+                onChange={value => {
+                  setTelefonoPagoMovil(value)
+                  setTelefonoPagoMovilError('')
+                }}
+                disabled={saving}
+                error={Boolean(telefonoPagoMovilError)}
+                helperText={telefonoPagoMovilError}
                 sx={{ backgroundColor: '#FFFFFF', borderRadius: '12px' }}
               />
             </Box>

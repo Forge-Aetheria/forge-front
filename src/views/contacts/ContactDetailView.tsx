@@ -37,6 +37,8 @@ import Autocomplete from '@mui/material/Autocomplete';
 
 import CustomChip from '@core/components/mui/Chip';
 import CustomTextField from '@core/components/mui/TextField';
+import PhoneInput from '@/components/PhoneInput';
+import { validatePhoneValue } from '@/utils/phone';
 
 import type {
   TerceroEntity,
@@ -95,6 +97,8 @@ export const ContactDetailView: React.FC<Props> = ({ id }) => {
   const [isProveedor, setIsProveedor] = useState(false);
   const [isContacto, setIsContacto] = useState(false);
   const [telefonoPrincipal, setTelefonoPrincipal] = useState('');
+  const [telefonoPrincipalError, setTelefonoPrincipalError] = useState('');
+  const phoneMode = origen === 'EXTRANJERO' ? 'INTERNATIONAL' : 'VE';
   const [emailPrincipal, setEmailPrincipal] = useState('');
   const [direccion, setDireccion] = useState('');
   const [ciudad, setCiudad] = useState('');
@@ -124,6 +128,7 @@ export const ContactDetailView: React.FC<Props> = ({ id }) => {
   const [personNombre, setPersonNombre] = useState('');
   const [personCargo, setPersonCargo] = useState('');
   const [personTelefono, setPersonTelefono] = useState('');
+  const [personTelefonoError, setPersonTelefonoError] = useState('');
   const [personEmail, setPersonEmail] = useState('');
   const [personCI, setPersonCI] = useState('');
   const [personRol, setPersonRol] = useState<ContactPersonRole>('ADMINISTRATIVO');
@@ -186,6 +191,8 @@ return;
         setIsProveedor(current.is_proveedor);
         setIsContacto(current.is_contacto);
         setTelefonoPrincipal(current.telefono_principal);
+        setTelefonoPrincipalError('');
+        setPersonTelefonoError('');
         setEmailPrincipal(current.email_principal);
         setDireccion(current.direccion);
         setCiudad(current.ciudad);
@@ -331,6 +338,21 @@ return;
 return;
     }
 
+    const phone = validatePhoneValue(telefonoPrincipal, {
+      mode: phoneMode,
+      required: true,
+      initialValue: isCreate ? undefined : contact?.telefono_principal,
+      requiredMessage: 'El teléfono principal es obligatorio.'
+    });
+
+    if (!phone.ok) {
+      setTelefonoPrincipalError(phone.error);
+      setActiveTab('general');
+
+      return;
+    }
+
+    setTelefonoPrincipalError('');
     setSaving(true);
 
     try {
@@ -344,7 +366,7 @@ return;
         is_cliente: isCliente,
         is_proveedor: isProveedor,
         is_contacto: isContacto,
-        telefono_principal: telefonoPrincipal.trim(),
+        telefono_principal: phone.value,
         email_principal: emailPrincipal.trim(),
         direccion: direccion.trim(),
         ciudad: ciudad.trim(),
@@ -418,6 +440,7 @@ return;
     setPersonNombre('');
     setPersonCargo('');
     setPersonTelefono('');
+    setPersonTelefonoError('');
     setPersonEmail('');
     setPersonCI('');
     setPersonRol('ADMINISTRATIVO');
@@ -430,6 +453,7 @@ return;
     setPersonNombre(p.nombre);
     setPersonCargo(p.cargo);
     setPersonTelefono(p.telefono);
+    setPersonTelefonoError('');
     setPersonEmail(p.email);
     setPersonCI(p.cedula_identidad || '');
     setPersonRol(p.rol);
@@ -437,11 +461,30 @@ return;
     setPersonModalOpen(true);
   };
 
+  const handleClosePerson = () => {
+    setPersonTelefonoError('');
+    setPersonModalOpen(false);
+  };
+
   const handleSavePerson = () => {
-    if (!personNombre.trim() || !personTelefono.trim()) {
-      alert('Nombre y teléfono son obligatorios');
-      
-return;
+    const originalPerson = contactosReferentes.find(person => person.id === editingPersonId);
+
+    const phone = validatePhoneValue(personTelefono, {
+      mode: phoneMode,
+      required: true,
+      initialValue: originalPerson?.telefono
+    });
+
+    if (!phone.ok) {
+      setPersonTelefonoError(phone.error);
+
+      return;
+    }
+
+    if (!personNombre.trim()) {
+      alert('El nombre de la persona es obligatorio');
+
+      return;
     }
 
     if (editingPersonId) {
@@ -452,7 +495,7 @@ return;
                 ...p,
                 nombre: personNombre.trim(),
                 cargo: personCargo.trim() || 'Contacto',
-                telefono: personTelefono.trim(),
+                telefono: phone.value,
                 email: personEmail.trim(),
                 cedula_identidad: personCI.trim() || undefined,
                 rol: personRol,
@@ -468,7 +511,7 @@ return;
         id: `ref-${Date.now()}`,
         nombre: personNombre.trim(),
         cargo: personCargo.trim() || 'Contacto',
-        telefono: personTelefono.trim(),
+        telefono: phone.value,
         email: personEmail.trim(),
         cedula_identidad: personCI.trim() || undefined,
         rol: personRol,
@@ -487,7 +530,7 @@ return updated;
       });
     }
 
-    setPersonModalOpen(false);
+    handleClosePerson();
   };
 
   const handleDeletePerson = (personId: string) => {
@@ -1103,6 +1146,8 @@ return updated;
                           const val = e.target.value as EntityOrigin;
 
                           setOrigen(val);
+                          setTelefonoPrincipalError('');
+                          setPersonTelefonoError('');
                           if (val === 'NACIONAL' && (!pais || pais === '')) setPais('Venezuela');
                         }}
                       >
@@ -1152,12 +1197,19 @@ return updated;
                       </Grid>
                     )}
                     <Grid size={{ xs: 12, sm: 6 }}>
-                      <CustomTextField
+                      <PhoneInput
+                        textFieldComponent={CustomTextField}
+                        mode={phoneMode}
                         fullWidth
                         label="Teléfono Principal"
-                        placeholder="Ej: 0212-2023111 o +1 206 555 0199"
                         value={telefonoPrincipal}
-                        onChange={e => setTelefonoPrincipal(e.target.value)}
+                        onChange={value => {
+                          setTelefonoPrincipal(value);
+                          setTelefonoPrincipalError('');
+                        }}
+                        disabled={saving}
+                        error={Boolean(telefonoPrincipalError)}
+                        helperText={telefonoPrincipalError}
                       />
                     </Grid>
                     <Grid size={{ xs: 12, sm: 6 }}>
@@ -1870,7 +1922,7 @@ return updated;
       {/* Modal Agregar / Editar Persona Referente */}
       <Dialog
         open={personModalOpen}
-        onClose={() => setPersonModalOpen(false)}
+        onClose={handleClosePerson}
         maxWidth="sm"
         fullWidth
         PaperProps={{ sx: { borderRadius: '20px', p: 1 } }}
@@ -1911,12 +1963,19 @@ return updated;
           </CustomTextField>
           <Grid container spacing={2}>
             <Grid size={{ xs: 12, sm: 6 }}>
-              <CustomTextField
+              <PhoneInput
+                textFieldComponent={CustomTextField}
+                mode={phoneMode}
                 fullWidth
                 label="Teléfono Directo *"
-                placeholder="0414-1234567"
                 value={personTelefono}
-                onChange={e => setPersonTelefono(e.target.value)}
+                onChange={value => {
+                  setPersonTelefono(value);
+                  setPersonTelefonoError('');
+                }}
+                disabled={saving}
+                error={Boolean(personTelefonoError)}
+                helperText={personTelefonoError}
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
@@ -1949,7 +2008,7 @@ return updated;
           />
         </DialogContent>
         <DialogActions className="p-4">
-          <Button onClick={() => setPersonModalOpen(false)} sx={{ color: '#6B7280' }}>
+          <Button onClick={handleClosePerson} sx={{ color: '#6B7280' }}>
             Cancelar
           </Button>
           <Button

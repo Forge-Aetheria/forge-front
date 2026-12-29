@@ -43,6 +43,8 @@ import {
   VENEZUELAN_BANKS,
   INTERNATIONAL_BANKS
 } from '@/types/bankAccountTypes'
+import PhoneInput from '@/components/PhoneInput'
+import { validatePhoneValue } from '@/utils/phone'
 import { bankAccountsService } from '@/services/bankAccountsService'
 import { contactsService } from '@/services/contactsService'
 import type { TerceroEntity } from '@/types/contactsTypes'
@@ -73,6 +75,7 @@ export const BankAccountDetailView: React.FC<Props> = ({ id }) => {
   const [identificacionTitular, setIdentificacionTitular] = useState<string>('J-40192834-5')
   const [isPagoMovil, setIsPagoMovil] = useState<boolean>(false)
   const [telefonoPagoMovil, setTelefonoPagoMovil] = useState<string>('')
+  const [telefonoPagoMovilError, setTelefonoPagoMovilError] = useState('')
   const [emailNotificacion, setEmailNotificacion] = useState<string>('')
   const [isPredeterminada, setIsPredeterminada] = useState<boolean>(false)
   const [notas, setNotas] = useState<string>('')
@@ -112,6 +115,7 @@ export const BankAccountDetailView: React.FC<Props> = ({ id }) => {
             setIdentificacionTitular(found.identificacion_titular)
             setIsPagoMovil(Boolean(found.is_pago_movil))
             setTelefonoPagoMovil(found.telefono_pago_movil || '')
+            setTelefonoPagoMovilError('')
             setEmailNotificacion(found.email_notificacion || '')
             setIsPredeterminada(Boolean(found.is_predeterminada))
             setNotas(found.notas || '')
@@ -166,7 +170,12 @@ export const BankAccountDetailView: React.FC<Props> = ({ id }) => {
     if (contact) {
       setTitular(contact.nombre_razon_social)
       setIdentificacionTitular(contact.identificacion)
-      if (contact.telefono_principal) setTelefonoPagoMovil(contact.telefono_principal)
+
+      if (contact.telefono_principal) {
+        setTelefonoPagoMovil(contact.telefono_principal)
+        setTelefonoPagoMovilError('')
+      }
+
       if (contact.email_principal) setEmailNotificacion(contact.email_principal)
     }
   }
@@ -230,30 +239,19 @@ return
       return
     }
 
-    if (isPagoMovil) {
-      const phoneError = validateNumericValue(telefonoPagoMovil, {
-        fieldLabel: 'Teléfono Pago Móvil',
-        required: true,
-        minLength: 11,
-        maxLength: 11
-      })
+    const phone = validatePhoneValue(isPagoMovil ? telefonoPagoMovil : undefined, {
+      mode: 'VE_MOBILE',
+      required: isPagoMovil,
+      initialValue: isCreate ? undefined : account?.telefono_pago_movil
+    })
 
-      if (phoneError) {
-        setToast({ open: true, message: phoneError, severity: 'error' })
+    if (!phone.ok) {
+      setTelefonoPagoMovilError(phone.error)
 
-        return
-      }
-
-      if (!/^04(12|14|16|24|26)\d{7}$/.test(telefonoPagoMovil.trim())) {
-        setToast({
-          open: true,
-          message: 'El teléfono Pago Móvil debe iniciar con 0412, 0414, 0416, 0424 o 0426 (11 dígitos).',
-          severity: 'error'
-        })
-
-        return
-      }
+      return
     }
+
+    setTelefonoPagoMovilError('')
 
     try {
       setSaving(true)
@@ -280,7 +278,7 @@ return
         titular: titular.trim(),
         identificacion_titular: identificacionTitular.trim().toUpperCase(),
         is_pago_movil: isPagoMovil,
-        telefono_pago_movil: isPagoMovil ? telefonoPagoMovil.trim() : undefined,
+        telefono_pago_movil: phone.value,
         email_notificacion: emailNotificacion.trim() || undefined,
         is_predeterminada: isPredeterminada,
         contacto_id: assignedContactId,
@@ -768,19 +766,19 @@ return
                 />
 
                 {isPagoMovil && (
-                  <CustomTextField
+                  <PhoneInput
+                    textFieldComponent={CustomTextField}
+                    mode='VE_MOBILE'
                     fullWidth
                     label='Número Telefónico Receptor (Pago Móvil) *'
-                    placeholder='Ej: 04141234567'
                     value={telefonoPagoMovil}
-                    onKeyDown={e => handleNumericKeyDown(e, { allowDecimal: false })}
-                    onChange={e =>
-                      setTelefonoPagoMovil(
-                        sanitizeNumericValue(e.target.value, { allowDecimal: false, maxLength: 11 })
-                      )
-                    }
-                    slotProps={{ htmlInput: getNumericInputProps({ maxLength: 11 }) }}
-                    helperText='11 dígitos numéricos (ej: 0412, 0414, 0416, 0424 o 0426)'
+                    onChange={value => {
+                      setTelefonoPagoMovil(value)
+                      setTelefonoPagoMovilError('')
+                    }}
+                    disabled={saving}
+                    error={Boolean(telefonoPagoMovilError)}
+                    helperText={telefonoPagoMovilError}
                     required={isPagoMovil}
                   />
                 )}
