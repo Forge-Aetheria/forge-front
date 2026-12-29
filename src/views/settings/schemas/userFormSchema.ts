@@ -1,6 +1,13 @@
 import { z } from 'zod'
 
 import { MAX_IAM_ARRAY_SIZE, userRolesLimitWarning } from '@/utils/iamInputLimits'
+import { createPhoneSchema, isPhoneUnchanged, phoneSchema, VE_PHONE_ERROR } from '@/utils/phone'
+
+const iamPhoneInput = (initialValue?: string | null) =>
+  z.string(VE_PHONE_ERROR).trim().optional().refine(
+    value => !value || value.length <= 30 || isPhoneUnchanged(value, initialValue),
+    'El teléfono no puede superar los 30 caracteres.'
+  )
 
 const userProfileSchema = z.object({
   nombre: z
@@ -8,7 +15,7 @@ const userProfileSchema = z.object({
     .trim()
     .min(1, 'El nombre es obligatorio.')
     .max(150, 'El nombre no puede superar los 150 caracteres.'),
-  telefono: z.string('Ingrese un teléfono válido.').trim().max(30, 'El teléfono no puede superar los 30 caracteres.').optional(),
+  telefono: iamPhoneInput().pipe(phoneSchema),
   estado: z.enum(['ACTIVO', 'INACTIVO', 'INVITADO'], 'Seleccione un estado válido.').default('ACTIVO')
 })
 
@@ -27,6 +34,12 @@ export const editUserFormSchema = userProfileSchema.extend({
     .array(z.uuid('Seleccione roles válidos.'), 'Seleccione roles válidos.')
     .max(MAX_IAM_ARRAY_SIZE, userRolesLimitWarning())
 })
+
+export function createEditUserFormSchema(initialTelefono?: string | null) {
+  return editUserFormSchema.extend({
+    telefono: iamPhoneInput(initialTelefono).pipe(createPhoneSchema({ initialValue: initialTelefono }))
+  })
+}
 
 export type CreateUserFormValues = z.infer<typeof createUserFormSchema>
 export type EditUserFormValues = z.infer<typeof editUserFormSchema>

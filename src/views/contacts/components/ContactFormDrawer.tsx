@@ -19,6 +19,8 @@ import Tooltip from '@mui/material/Tooltip';
 
 import CustomChip from '@core/components/mui/Chip';
 import CustomTextField from '@core/components/mui/TextField';
+import PhoneInput from '@/components/PhoneInput';
+import { validatePhoneValue } from '@/utils/phone';
 import type {
   TerceroEntity,
   TerceroFormData,
@@ -51,6 +53,8 @@ export const ContactFormDrawer: React.FC<Props> = ({ open, onClose, onSubmit, in
   const [isProveedor, setIsProveedor] = useState(false);
   const [isContacto, setIsContacto] = useState(false);
   const [telefonoPrincipal, setTelefonoPrincipal] = useState('');
+  const [telefonoPrincipalError, setTelefonoPrincipalError] = useState('');
+  const phoneMode = origen === 'EXTRANJERO' ? 'INTERNATIONAL' : 'VE';
   const [emailPrincipal, setEmailPrincipal] = useState('');
 
   // Ubicación
@@ -69,6 +73,7 @@ export const ContactFormDrawer: React.FC<Props> = ({ open, onClose, onSubmit, in
   const [newPersonNombre, setNewPersonNombre] = useState('');
   const [newPersonCargo, setNewPersonCargo] = useState('');
   const [newPersonTelefono, setNewPersonTelefono] = useState('');
+  const [newPersonTelefonoError, setNewPersonTelefonoError] = useState('');
   const [newPersonEmail, setNewPersonEmail] = useState('');
   const [newPersonRol, setNewPersonRol] = useState<ContactPersonRole>('OPERATIVO');
   const [newPersonCI, setNewPersonCI] = useState('');
@@ -125,23 +130,33 @@ export const ContactFormDrawer: React.FC<Props> = ({ open, onClose, onSubmit, in
     }
 
     setFormError(null);
+    setTelefonoPrincipalError('');
+    setNewPersonTelefonoError('');
     setShowAddPerson(false);
     setShowAddAddress(false);
   }, [initialData, open]);
 
   // Agregar persona de contacto referente a la empresa
   const handleAddPerson = () => {
-    if (!newPersonNombre.trim() || !newPersonTelefono.trim()) {
-      alert('Nombre y teléfono de la persona son obligatorios');
-      
-return;
+    const phone = validatePhoneValue(newPersonTelefono, { mode: phoneMode, required: true });
+
+    if (!phone.ok) {
+      setNewPersonTelefonoError(phone.error);
+
+      return;
+    }
+
+    if (!newPersonNombre.trim()) {
+      alert('El nombre de la persona es obligatorio');
+
+      return;
     }
 
     const newPerson: ContactPerson = {
       id: `ref-${Date.now()}`,
       nombre: newPersonNombre.trim(),
       cargo: newPersonCargo.trim() || 'Contacto',
-      telefono: newPersonTelefono.trim(),
+      telefono: phone.value,
       email: newPersonEmail.trim(),
       rol: newPersonRol,
       is_principal: newPersonPrincipal,
@@ -163,6 +178,7 @@ return updated;
     setNewPersonNombre('');
     setNewPersonCargo('');
     setNewPersonTelefono('');
+    setNewPersonTelefonoError('');
     setNewPersonEmail('');
     setNewPersonRol('OPERATIVO');
     setNewPersonCI('');
@@ -231,6 +247,21 @@ return;
 return;
     }
 
+    const phone = validatePhoneValue(telefonoPrincipal, {
+      mode: phoneMode,
+      required: true,
+      initialValue: initialData?.telefono_principal,
+      requiredMessage: 'El teléfono principal es obligatorio.'
+    });
+
+    if (!phone.ok) {
+      setTelefonoPrincipalError(phone.error);
+
+      return;
+    }
+
+    setTelefonoPrincipalError('');
+
     const payload: TerceroFormData = {
       codigo: codigo.trim() || undefined,
       origen,
@@ -241,7 +272,7 @@ return;
       is_cliente: isCliente,
       is_proveedor: isProveedor,
       is_contacto: isContacto,
-      telefono_principal: telefonoPrincipal.trim(),
+      telefono_principal: phone.value,
       email_principal: emailPrincipal.trim(),
       direccion: direccion.trim(),
       ciudad: ciudad.trim(),
@@ -418,6 +449,8 @@ return;
                   const val = e.target.value as EntityOrigin;
 
                   setOrigen(val);
+                  setTelefonoPrincipalError('');
+                  setNewPersonTelefonoError('');
                   if (val === 'NACIONAL' && (!pais || pais === '')) setPais('Venezuela');
                 }}
               >
@@ -461,12 +494,19 @@ return;
                 value={identificacion}
                 onChange={e => setIdentificacion(e.target.value)}
               />
-              <CustomTextField
+              <PhoneInput
+                textFieldComponent={CustomTextField}
+                mode={phoneMode}
                 fullWidth
                 label="Teléfono Principal *"
-                placeholder="02122023111 / 0414..."
                 value={telefonoPrincipal}
-                onChange={e => setTelefonoPrincipal(e.target.value)}
+                onChange={value => {
+                  setTelefonoPrincipal(value);
+                  setTelefonoPrincipalError('');
+                }}
+                disabled={isSubmitting}
+                error={Boolean(telefonoPrincipalError)}
+                helperText={telefonoPrincipalError}
               />
             </div>
             <CustomTextField
@@ -485,12 +525,19 @@ return;
                 onChange={e => setNombreComercial(e.target.value)}
               />
             )}
-            <CustomTextField
+            <PhoneInput
+              textFieldComponent={CustomTextField}
+              mode={phoneMode}
               fullWidth
               label="Teléfono Principal *"
-              placeholder="02122023111 / 0414..."
               value={telefonoPrincipal}
-              onChange={e => setTelefonoPrincipal(e.target.value)}
+              onChange={value => {
+                setTelefonoPrincipal(value);
+                setTelefonoPrincipalError('');
+              }}
+              disabled={isSubmitting}
+              error={Boolean(telefonoPrincipalError)}
+              helperText={telefonoPrincipalError}
             />
             <CustomTextField
               fullWidth
@@ -662,12 +709,19 @@ return;
                     )}
 
                     <div className="grid grid-cols-2 gap-2">
-                      <CustomTextField
+                      <PhoneInput
+                        textFieldComponent={CustomTextField}
+                        mode={phoneMode}
                         fullWidth
                         label="Teléfono Móvil *"
-                        placeholder="04141234567"
                         value={newPersonTelefono}
-                        onChange={e => setNewPersonTelefono(e.target.value)}
+                        onChange={value => {
+                          setNewPersonTelefono(value);
+                          setNewPersonTelefonoError('');
+                        }}
+                        disabled={isSubmitting}
+                        error={Boolean(newPersonTelefonoError)}
+                        helperText={newPersonTelefonoError}
                       />
                       <CustomTextField
                         fullWidth
@@ -690,7 +744,10 @@ return;
                     />
 
                     <div className="flex justify-end gap-2 pt-2">
-                      <Button size="small" variant="text" onClick={() => setShowAddPerson(false)}>
+                      <Button size="small" variant="text" onClick={() => {
+                        setNewPersonTelefonoError('');
+                        setShowAddPerson(false);
+                      }}>
                         Cancelar
                       </Button>
                       <Button size="small" variant="contained" onClick={handleAddPerson} sx={{ borderRadius: '9999px', bgcolor: '#6C5CE7' }}>
